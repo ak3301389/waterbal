@@ -1,9 +1,28 @@
-const CACHE = 'water-v4-firebase';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './sound.mp3'];
+const CACHE_NAME = 'water-balance-v2';
+const CACHE = CACHE_NAME;
+const ASSETS = [
+    './',
+    './index.html',
+    './manifest.json',
+    './sound.mp3',
+    './icon-192.png',
+    './icon-512.png'
+];
+
+// Эти адреса не перехватываем, иначе ломается вход через Google / Firebase Auth
+function isBypassed(request) {
+    const url = new URL(request.url);
+    if (url.pathname.indexOf('/__/auth/') === 0 || url.pathname.indexOf('/__/firebase/') === 0) return true;
+    const host = url.hostname;
+    return host === 'accounts.google.com' || host === 'googleapis.com' || /\.googleapis\.com$/.test(host);
+}
 
 self.addEventListener('install', (e) => {
     self.skipWaiting();
-    e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => { }));
+    // Кэшируем по одному файлу: отсутствие любого ассета не срывает весь precache
+    e.waitUntil(caches.open(CACHE).then(c =>
+        Promise.all(ASSETS.map(url => c.add(url).catch(() => { })))
+    ));
 });
 
 self.addEventListener('activate', (e) => {
@@ -15,25 +34,60 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-    if (e.request.method !== 'GET') return;
+    const req = e.request;
+
+    // Ранний выход: не-GET и запросы авторизации не трогаем вообще
+    if (req.method !== 'GET') return;
+    if (isBypassed(req)) return;
+
+    // Навигация — network-first, офлайн-фолбэк на /index.html
+    if (req.mode === 'navigate') {
+        e.respondWith(
+            fetch(req).then(resp => {
+                if (resp && resp.ok) {
+                    const copy = resp.clone();
+                    caches.open(CACHE).then(c => c.put('/index.html', copy)).catch(() => { });
+                }
+                return resp;
+            }).catch(() => caches.match('/index.html').then(r => r || caches.match('./index.html')))
+        );
+        return;
+    }
+
+    // Остальные GET — отдаём из кэша, успешные ответы кэшируем
     e.respondWith(
-        caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
-            const copy = resp.clone();
-            caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => { });
-            return resp;
-        }).catch(() => cached))
+        caches.match(req).then(cached => {
+            if (cached) return cached;
+            return fetch(req).then(resp => {
+                if (resp && resp.ok) {
+                    const copy = resp.clone();
+                    caches.open(CACHE).then(c => c.put(req, copy)).catch(() => { });
+                }
+                return resp;
+            }).catch(() => cached);
+        })
     );
 });
 
-// Клик по уведомлению — открыть приложение
+// Клик по уведомлению — фокус приложения или быстрый «+300 мл»
 self.addEventListener('notificationclick', (e) => {
     e.notification.close();
-    e.waitUntil(
-        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-            for (const c of list) if ('focus' in c) return c.focus();
-            if (clients.openWindow) return clients.openWindow('./');
-        })
-    );
+    const action = e.action;
+    e.waitUntil((async () => {
+        const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        if (action === 'add-300') {
+            for (const c of list) {
+                if ('focus' in c) {
+                    c.postMessage({ type: 'add-water', action: 'add-300', amount: 300 });
+                    return c.focus();
+                }
+            }
+            if (clients.openWindow) return clients.openWindow('/?add=300');
+            return;
+        }
+        for (const c of list) if ('focus' in c) return c.focus();
+        if (clients.openWindow) return clients.openWindow('/');
+    })());
 });
 
 // ===== Периодическая синхронизация (экспериментально) =====

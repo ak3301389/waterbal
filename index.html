@@ -8,6 +8,11 @@
   <title>Водный баланс</title>
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Вода">
   <style>
     * {
       margin: 0;
@@ -96,64 +101,411 @@
       margin-bottom: 12px;
     }
 
-    .glass-container {
+    .glass-wrap {
       position: relative;
-      width: 100px;
-      height: 130px;
-      margin: 0 auto 16px;
-      border: 5px solid #3498db;
-      border-top: none;
-      border-radius: 0 0 25px 25px;
-      overflow: hidden;
-      background: #f0f8ff;
+      width: 120px;
+      height: 160px;
+      margin: 4px auto 10px;
     }
 
-    .water {
+    .glass-glow {
+      position: absolute;
+      inset: 12px -12px -2px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 65%, rgba(16, 185, 129, 0.55), rgba(16, 185, 129, 0) 72%);
+      filter: blur(9px);
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-wrap.full .glass-glow {
+      opacity: 1;
+    }
+
+    .glass {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 92%;
+      z-index: 1;
+    }
+
+    .glass.splashing {
+      animation: glassSplash 0.8s cubic-bezier(0.28, 0.84, 0.42, 1) 1;
+    }
+
+    @keyframes glassSplash {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      16% {
+        transform: rotate(-2.4deg) translateY(-3px);
+      }
+
+      34% {
+        transform: rotate(2deg) translateY(-1px);
+      }
+
+      52% {
+        transform: rotate(-1.4deg);
+      }
+
+      70% {
+        transform: rotate(0.9deg);
+      }
+
+      86% {
+        transform: rotate(-0.4deg);
+      }
+
+      100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    .glass-inner {
+      position: absolute;
+      inset: 2px 1px;
+      overflow: hidden;
+      clip-path: polygon(4% 0, 96% 0, 88% 88%, 84% 96%, 74% 100%, 26% 100%, 16% 96%, 12% 88%);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(226, 242, 255, 0.72));
+      box-shadow: inset 0 -6px 14px rgba(52, 152, 219, 0.16);
+    }
+
+    .glass-water {
       position: absolute;
       bottom: 0;
       left: 0;
       right: 0;
       height: 0%;
-      background: linear-gradient(180deg, #5dade2, #2e86c1);
-      transition: height 0.5s ease;
+      background-color: #2b7fbf;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 40, 80, 0.12));
+      transition: height 0.9s cubic-bezier(0.34, 1.15, 0.64, 1), background-color 1.4s ease;
+      z-index: 1;
     }
 
-    .water::before {
+    .glass-water.full {
+      background-color: #0f9d7c;
+    }
+
+    .glass-water::before,
+    .glass-water::after {
       content: '';
       position: absolute;
-      top: -6px;
-      left: -50%;
-      width: 200%;
-      height: 12px;
-      background: #5dade2;
-      border-radius: 50%;
-      animation: wave 3s infinite ease-in-out;
+      left: -55%;
+      width: 210%;
+      border-radius: 45%;
+      pointer-events: none;
+      transition: background 1.4s ease;
     }
 
-    @keyframes wave {
+    .glass-water::before {
+      top: -11px;
+      height: 24px;
+      background: rgba(93, 173, 226, 0.72);
+      animation: waveWobble 5.5s ease-in-out infinite;
+    }
+
+    .glass-water::after {
+      top: -5px;
+      height: 18px;
+      background: rgba(133, 193, 233, 0.5);
+      animation: waveWobble 8s ease-in-out infinite reverse;
+    }
+
+    .glass-water.full::before {
+      background: rgba(45, 212, 191, 0.78);
+    }
+
+    .glass-water.full::after {
+      background: rgba(134, 239, 172, 0.55);
+    }
+
+    @keyframes waveWobble {
       0% {
-        transform: translateX(0) scaleY(1);
+        transform: translateX(-4%) rotate(-2.5deg) scaleY(1);
       }
 
       50% {
-        transform: translateX(-10%) scaleY(0.6);
+        transform: translateX(4%) rotate(2.5deg) scaleY(1.14);
       }
 
       100% {
-        transform: translateX(0) scaleY(1);
+        transform: translateX(-4%) rotate(-2.5deg) scaleY(1);
       }
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.3));
+      box-shadow: 0 0 4px rgba(255, 255, 255, 0.7);
+      opacity: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .bubble:nth-child(2) {
+      left: 16%;
+    }
+
+    .bubble:nth-child(3) {
+      left: 29%;
+      width: 5px;
+      height: 5px;
+    }
+
+    .bubble:nth-child(4) {
+      left: 42%;
+      width: 7px;
+      height: 7px;
+    }
+
+    .bubble:nth-child(5) {
+      left: 56%;
+      width: 5px;
+      height: 5px;
+    }
+
+    .bubble:nth-child(6) {
+      left: 68%;
+      width: 6px;
+      height: 6px;
+    }
+
+    .bubble:nth-child(7) {
+      left: 79%;
+      width: 4px;
+      height: 4px;
+    }
+
+    .bubble:nth-child(8) {
+      left: 88%;
+      width: 5px;
+      height: 5px;
+    }
+
+    .glass.splashing .bubble {
+      animation: bubbleRise 1.2s ease-out forwards;
+    }
+
+    .glass.splashing .bubble:nth-child(2n) {
+      animation-duration: 1.35s;
+    }
+
+    .glass.splashing .bubble:nth-child(2) {
+      animation-delay: 0s;
+    }
+
+    .glass.splashing .bubble:nth-child(3) {
+      animation-delay: 0.06s;
+    }
+
+    .glass.splashing .bubble:nth-child(4) {
+      animation-delay: 0.12s;
+    }
+
+    .glass.splashing .bubble:nth-child(5) {
+      animation-delay: 0.18s;
+    }
+
+    .glass.splashing .bubble:nth-child(6) {
+      animation-delay: 0.24s;
+    }
+
+    .glass.splashing .bubble:nth-child(7) {
+      animation-delay: 0.3s;
+    }
+
+    .glass.splashing .bubble:nth-child(8) {
+      animation-delay: 0.36s;
+    }
+
+    @keyframes bubbleRise {
+      0% {
+        opacity: 0;
+        transform: translateY(0) scale(0.5);
+      }
+
+      14% {
+        opacity: 0.9;
+      }
+
+      70% {
+        opacity: 0.55;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-96px) scale(1.1);
+      }
+    }
+
+    .glass-gloss {
+      position: absolute;
+      top: 8px;
+      left: 15%;
+      width: 13%;
+      height: 80%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12));
+      filter: blur(0.5px);
+      opacity: 0.8;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .glass-gloss::after {
+      content: '';
+      position: absolute;
+      top: 14%;
+      right: -190%;
+      width: 55%;
+      height: 55%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+    }
+
+    .glass-svg {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .glass-svg path {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.95);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 2px 4px rgba(52, 152, 219, 0.35));
     }
 
     .percent {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 22px;
-      font-weight: bold;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #1f618d;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+      z-index: 5;
+      pointer-events: none;
+      transition: color 1.2s ease;
+    }
+
+    .percent.high {
       color: #fff;
-      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
-      z-index: 2;
+      text-shadow: 0 1px 4px rgba(21, 67, 96, 0.65);
+    }
+
+    .percent.high.full {
+      color: #fff;
+      text-shadow: 0 0 12px rgba(16, 185, 129, 0.95), 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-caption {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .glass-caption .remaining {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .glass-caption .remaining-sub {
+      font-size: 10px;
+      color: #95a5a6;
+      margin-top: 1px;
+    }
+
+    .week-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .week-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: bold;
+      color: transparent;
+      background: #ecf0f1;
+      border: 1.5px solid #d5dbdb;
+      transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .week-dot.done {
+      background: linear-gradient(160deg, #2ecc71, #16a085);
+      border-color: #16a085;
+      color: #fff;
+      box-shadow: 0 0 8px rgba(22, 160, 133, 0.45);
+    }
+
+    .week-dot.today {
+      outline: 2px solid #3498db;
+      outline-offset: 2px;
+    }
+
+    .week-label {
+      font-size: 9px;
+      color: #95a5a6;
+    }
+
+    .week-dot.done+.week-label {
+      color: #16a085;
+      font-weight: 600;
+    }
+
+    .morning-badge {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fff8e1, #ffe9a8);
+      border: 1px solid #f5d76e;
+      color: #8a6d1d;
+      font-size: 10px;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(245, 215, 110, 0.4);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .glass.splashing,
+      .glass-water::before,
+      .glass-water::after,
+      .glass.splashing .bubble {
+        animation: none !important;
+      }
     }
 
     .stats {
@@ -206,6 +558,33 @@
       padding: 8px 10px;
     }
 
+    /* Неброский сброс в самом низу карточки */
+    .card-reset-link {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 12px;
+      padding: 7px 10px;
+      background: transparent;
+      border: 1px dashed #dfe6e9;
+      border-radius: 10px;
+      color: #95a5a6;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .card-reset-link:hover {
+      border-color: #bdc3c7;
+      color: #7f8c8d;
+      background: #f8f9fa;
+    }
+
+    .card-reset-link:active {
+      transform: scale(0.98);
+    }
+
     .goal-input {
       display: flex;
       align-items: center;
@@ -240,6 +619,312 @@
 
     .calc-btn:hover {
       background: #732d91;
+    }
+
+    .calc-modal {
+      max-width: 440px;
+    }
+
+    .calc-live {
+      background: linear-gradient(135deg, #eaf4fd, #d6eaf8);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #2c3e50;
+      margin-bottom: 14px;
+    }
+
+    .calc-live b {
+      display: block;
+      font-size: 26px;
+      color: #2980b9;
+      line-height: 1.25;
+    }
+
+    .calc-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .calc-label {
+      display: block;
+      font-size: 12px;
+      color: #7f8c8d;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .seg-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 8px 6px;
+      border: 2px solid #ecf0f1;
+      background: #fbfcfd;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5d6d7e;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #3498db;
+      border-color: #3498db;
+      color: #fff;
+    }
+
+    .calc-range-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .calc-range {
+      width: 100%;
+      margin: 0;
+      accent-color: #3498db;
+    }
+
+    .calc-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .calc-step-btn {
+      width: 36px;
+      height: 32px;
+      border: 2px solid #ecf0f1;
+      background: #fbfcfd;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #2980b9;
+      cursor: pointer;
+      line-height: 1;
+      font-family: inherit;
+    }
+
+    .calc-step-btn:active {
+      transform: scale(0.94);
+    }
+
+    .calc-step-value {
+      flex: 1;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .city-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .city-field {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+    }
+
+    .city-suggest {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 2px solid #d6eaf8;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+      z-index: 50;
+    }
+
+    .city-suggest-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      background: #fff;
+      border: none;
+      border-bottom: 1px solid #f2f4f4;
+      font-size: 13px;
+      color: #2c3e50;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .city-suggest-item:last-child {
+      border-bottom: none;
+    }
+
+    .city-suggest-item:hover,
+    .city-suggest-item:focus {
+      background: #eaf4fd;
+      outline: none;
+    }
+
+    .city-save {
+      border: none;
+      border-radius: 8px;
+      background: #3498db;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .city-save:active {
+      transform: scale(0.96);
+    }
+
+    .city-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #eafaf1;
+      color: #1e8449;
+      border: 1px solid #a9dfbf;
+    }
+
+    .city-badge.loading {
+      background: #f4f6f7;
+      color: #7f8c8d;
+      border-color: #e5e8e8;
+    }
+
+    .city-badge.missing {
+      background: #fdedec;
+      color: #c0392b;
+      border-color: #f5b7b1;
+    }
+
+    .city-badge.clickable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .city-badge.clickable:hover {
+      filter: brightness(0.97);
+    }
+
+    .live-clock {
+      font-size: 12px;
+      font-weight: 600;
+      color: #7f8c8d;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.2px;
+    }
+
+    .heat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .settings-panel label.heat-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+      padding: 8px 10px;
+      background: #fdf2e9;
+      border: 2px solid #f6ddcc;
+      border-radius: 8px;
+      color: #e67e22;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .settings-panel label.heat-toggle input {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      border: none;
+      accent-color: #e67e22;
+    }
+
+    .settings-panel input#cityInput {
+      flex: 1;
+      min-width: 120px;
+      margin-bottom: 0;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .heat-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e67e22;
+      white-space: nowrap;
+    }
+
+    .heat-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #fff8e1;
+      border: 2px solid #ffcc80;
+      border-radius: 12px;
+      color: #8a5a00;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .heat-banner span {
+      flex: 1;
+    }
+
+    .heat-banner button {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .heat-banner #heatBannerBtn {
+      background: #e67e22;
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .heat-banner .heat-banner-close {
+      background: none;
+      color: #b9770e;
+      font-size: 16px;
+      padding: 0 2px;
     }
 
     .settings-panel {
@@ -336,6 +1021,34 @@
 
     .goal-reached .percent {
       animation: pulse 1s infinite alternate;
+    }
+
+    .banner {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 640px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      z-index: 10001;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .banner.error {
+      background: #fdecea;
+      color: #c0392b;
+      border: 1px solid #f5b7b1;
+    }
+
+    .banner.info {
+      background: #eaf4fd;
+      color: #2980b9;
+      border: 1px solid #aed6f1;
     }
 
     .modal-overlay {
@@ -451,6 +1164,288 @@
     .modal-list-item:last-child {
       border-bottom: none;
     }
+
+    /* ===== «Свой напиток»: чипсы, живой расчёт и ручная корректировка ===== */
+    .drink-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .drink-chip {
+      padding: 6px 10px;
+      border: 2px solid #f0d6c2;
+      background: #fdf6f0;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #a04000;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drink-chip:hover {
+      border-color: #e67e22;
+    }
+
+    .drink-chip.active {
+      background: #e67e22;
+      border-color: #e67e22;
+      color: #fff;
+    }
+
+    .drink-chips-empty {
+      font-size: 11px;
+      color: #bdc3c7;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    /* ===== «Мои напитки»: карточки повторного выбора в 1 клик ===== */
+    .my-drinks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 46vh;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .my-drink-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #fdf6f0;
+      border: 2px solid #f0d6c2;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .my-drink-card:hover {
+      border-color: #e67e22;
+      background: #fbeadd;
+    }
+
+    .my-drink-card:active {
+      transform: scale(0.99);
+    }
+
+    .my-drink-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #a04000;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .my-drink-remove {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: #f2e3d5;
+      color: #a04000;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .my-drink-remove:hover {
+      background: #e67e22;
+      color: #fff;
+    }
+
+    .my-drinks-empty {
+      font-size: 12px;
+      color: #95a5a6;
+      text-align: left;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .drink-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 2px solid #ecf0f1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #2c3e50;
+    }
+
+    .drink-input:focus {
+      outline: none;
+      border-color: #e67e22;
+    }
+
+    .drink-live {
+      background: linear-gradient(135deg, #fdf3e7, #fbe4d0);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #2c3e50;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .drink-live b {
+      color: #d35400;
+    }
+
+    .drink-live .drink-add-line {
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .drink-manual {
+      margin-bottom: 0;
+    }
+
+    /* ===== Шпаргалка по гидратации: кнопка в модалке и мини-иконка на карточке ===== */
+    .drink-help-btn {
+      display: block;
+      margin: -10px auto 12px;
+      padding: 5px 12px;
+      border: 2px solid #f0d6c2;
+      background: #fdf6f0;
+      color: #a04000;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .drink-help-btn:hover {
+      border-color: #e67e22;
+    }
+
+    .drink-help-mini {
+      flex: 0 0 30px;
+      padding: 4px 0;
+      border: none;
+      border-radius: 10px;
+      background: #fdf6f0;
+      color: #a04000;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: all 0.15s;
+    }
+
+    .drink-help-mini:hover {
+      opacity: 1;
+      background: #fbe4d0;
+    }
+
+    #hydrationHelpModal {
+      z-index: 10050;
+    }
+
+    .hydration-help {
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .hydration-help-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hydration-level {
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: #f8f9fa;
+      border-left: 4px solid #3498db;
+      text-align: left;
+    }
+
+    .hydration-level-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .hydration-badge {
+      flex: 0 0 auto;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #3498db;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hydration-level-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .hydration-drinks {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #34495e;
+    }
+
+    .hydration-note {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #7f8c8d;
+      margin-top: 2px;
+    }
+
+    .hydration-level.lvl-100 { border-left-color: #27ae60; }
+    .hydration-level.lvl-100 .hydration-badge { background: #27ae60; }
+    .hydration-level.lvl-90 { border-left-color: #16a085; }
+    .hydration-level.lvl-90 .hydration-badge { background: #16a085; }
+    .hydration-level.lvl-80 { border-left-color: #e67e22; }
+    .hydration-level.lvl-80 .hydration-badge { background: #e67e22; }
+    .hydration-level.lvl-70 { border-left-color: #c0392b; }
+    .hydration-level.lvl-70 .hydration-badge { background: #c0392b; }
+
+    .hydration-default {
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: #eaf4fd;
+      color: #2980b9;
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .hydration-alcohol {
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: #fdecea;
+      color: #c0392b;
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: left;
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 
@@ -460,6 +1455,8 @@
     <div style="font-size: 50px; margin-bottom: 20px; animation: pulse 1.5s infinite alternate;">💧</div>
     <h2 style="font-size: 24px; font-weight: normal;">Загружаем ваш водный баланс...</h2>
   </div>
+
+  <div id="appBanner" class="banner error" style="display: none;"></div>
 
   <div id="authScreen"
     style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: #667eea; z-index: 10000; justify-content: center; align-items: center; flex-direction: column; color: white; text-align: center; padding: 20px;">
@@ -477,16 +1474,34 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
       <div>
         <h1 style="text-align: left; margin-bottom: 4px;">💧 Водный баланс</h1>
-        <p class="subtitle" style="text-align: left;">Следите за водным балансом всей семьи</p>
+        <p class="subtitle" style="text-align: left;">Следите за своим водным балансом каждый день</p>
       </div>
       <div style="text-align: right;">
+        <div id="liveClock" class="live-clock" title="Текущие дата и время">Пн, 30 нояб. · 13:38:05</div>
         <div id="userEmail" style="font-size: 12px; color: #7f8c8d; margin-bottom: 5px;"></div>
         <button id="logoutBtn"
           style="background: none; border: 1px solid #e74c3c; color: #e74c3c; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;">Выйти</button>
       </div>
     </div>
+    <div id="heatBanner" class="heat-banner">
+      <span id="heatBannerText"></span>
+      <button id="heatBannerBtn" type="button">Включить</button>
+      <button id="heatBannerClose" type="button" class="heat-banner-close" aria-label="Скрыть">✖</button>
+    </div>
     <div class="profiles-container" id="profilesContainer"></div>
     <div class="settings-panel">
+      <label>☀️ Жара и погода</label>
+      <div class="heat-row">
+        <label class="heat-toggle" for="heatToggle"><input type="checkbox" id="heatToggle"> ☀️ Жара (+500 мл)</label>
+        <span class="city-badge clickable" id="cityBadge" title="Нажмите, чтобы обновить погоду" style="display: none; cursor: pointer;"></span>
+      </div>
+      <div class="city-row">
+        <div class="city-field">
+          <input type="text" id="cityInput" placeholder="Город для погоды" autocomplete="off" maxlength="60" aria-autocomplete="list">
+          <div class="city-suggest" id="citySuggest"></div>
+        </div>
+        <button type="button" class="city-save" id="citySaveBtn">Сохранить</button>
+      </div>
       <label>Напоминание каждые (минут)</label>
       <input type="number" id="intervalInput" value="60" min="15" step="5">
       <label>Время работы напоминаний</label>
@@ -494,11 +1509,10 @@
         <div style="flex: 1;"><input type="time" id="startTimeInput" value="08:00" style="margin-bottom: 0;"></div>
         <div style="flex: 1;"><input type="time" id="endTimeInput" value="22:00" style="margin-bottom: 0;"></div>
       </div>
-      <button class="btn-green" id="startReminders">▶ Включить напоминания</button>
-      <button class="btn-stop" id="stopReminders" style="display:none;">⏸ Остановить напоминания</button>
+      <button class="btn-green" id="toggleRemindersBtn">▶ Включить напоминания</button>
+      <div class="status" id="status">Напоминания выключены</div>
       <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
         уведомление</button>
-      <div class="status" id="status">Напоминания выключены</div>
     </div>
   </div>
 
@@ -521,24 +1535,232 @@
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
+  <div class="modal-overlay" id="calcModal">
+    <div class="modal-content calc-modal">
+      <div class="modal-close" id="calcClose">✖</div>
+      <div class="modal-title" id="calcTitle">📊 Калькулятор нормы</div>
+      <div class="calc-live">Рекомендуемая норма<b id="calcResult">2000</b>мл в день</div>
 
-  <script>
-    function todayKey() {
-      const d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      <div class="calc-group">
+        <label class="calc-label">Пол</label>
+        <div class="seg-row" id="calcGender">
+          <button type="button" class="seg-btn" data-gender="m">♂ Мужской</button>
+          <button type="button" class="seg-btn" data-gender="f">♀ Женский</button>
+        </div>
+      </div>
+
+      <div class="calc-group">
+        <label class="calc-label">Возраст, лет</label>
+        <div class="calc-range-row">
+          <input type="range" class="calc-range" id="calcAgeRange" min="14" max="100" step="1" value="30">
+          <div class="calc-stepper">
+            <button type="button" class="calc-step-btn" data-step="age" data-dir="-1" aria-label="Меньше">−</button>
+            <div class="calc-step-value" id="calcAgeValue">30 лет</div>
+            <button type="button" class="calc-step-btn" data-step="age" data-dir="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-group">
+        <label class="calc-label">Вес, кг</label>
+        <div class="calc-range-row">
+          <input type="range" class="calc-range" id="calcWeightRange" min="30" max="200" step="1" value="70">
+          <div class="calc-stepper">
+            <button type="button" class="calc-step-btn" data-step="weight" data-dir="-1" aria-label="Меньше">−</button>
+            <div class="calc-step-value" id="calcWeightValue">70 кг</div>
+            <button type="button" class="calc-step-btn" data-step="weight" data-dir="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-group">
+        <label class="calc-label">Активность</label>
+        <div class="seg-row" id="calcActivity">
+          <button type="button" class="seg-btn" data-activity="low">Низкая</button>
+          <button type="button" class="seg-btn" data-activity="medium">Средняя</button>
+          <button type="button" class="seg-btn" data-activity="high">Высокая</button>
+        </div>
+      </div>
+
+      <div class="calc-group">
+        <label class="calc-label">Климат</label>
+        <div class="seg-row" id="calcClimate">
+          <button type="button" class="seg-btn" data-climate="normal">Умеренный</button>
+          <button type="button" class="seg-btn" data-climate="hot">Жаркий</button>
+        </div>
+      </div>
+
+      <button class="btn-green" id="calcSave" style="margin-top: 4px;">✅ Сохранить норму</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="customDrinkModal">
+    <div class="modal-content calc-modal">
+      <div class="modal-close" id="customDrinkClose">✖</div>
+      <div class="modal-title">➕ Свой напиток</div>
+      <button type="button" class="drink-help-btn" id="customDrinkHelpBtn" title="Открыть таблицу гидратации">ℹ️ Таблица гидратации</button>
+
+      <div class="drink-chips" id="customDrinkChips"></div>
+      <div class="drink-chips-empty" id="customDrinkChipsEmpty">Пока нет сохранённых напитков — они появятся здесь после первого добавления</div>
+
+      <div class="calc-group">
+        <label class="calc-label">Название напитка</label>
+        <input type="text" class="drink-input" id="customDrinkName" placeholder="Например: кефир, сок, морс, квас..." maxlength="40" autocomplete="off">
+      </div>
+
+      <div class="calc-group">
+        <label class="calc-label">Объём, мл</label>
+        <div class="drink-chips" id="customDrinkVolumes">
+          <button type="button" class="drink-chip" data-volume="100">100 мл</button>
+          <button type="button" class="drink-chip" data-volume="200">200 мл</button>
+          <button type="button" class="drink-chip" data-volume="300">300 мл</button>
+        </div>
+        <div class="calc-range-row">
+          <input type="range" class="calc-range" id="customDrinkVolumeRange" min="50" max="1000" step="50" value="300">
+          <div class="calc-stepper">
+            <button type="button" class="calc-step-btn" data-drink-step="volume" data-dir="-1" aria-label="Меньше">−</button>
+            <div class="calc-step-value" id="customDrinkVolumeValue">300 мл</div>
+            <button type="button" class="calc-step-btn" data-drink-step="volume" data-dir="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drink-live">
+        Категория: <b id="customDrinkCategory">Другой напиток</b> · Коэффициент: <b id="customDrinkCoef">85%</b>
+        <div class="drink-add-line">→ Засчитается как <b id="customDrinkEffective">255</b> мл воды</div>
+      </div>
+
+      <div class="calc-group drink-manual">
+        <label class="calc-label">Коэффициент гидратации: <span id="customDrinkManualValue">85%</span></label>
+        <div class="calc-range-row">
+          <input type="range" class="calc-range" id="customDrinkCoefRange" min="50" max="100" step="1" value="85">
+        </div>
+      </div>
+
+      <button class="btn-green" id="customDrinkAdd" style="margin-top: 4px;">💧 Добавить</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="myDrinksModal">
+    <div class="modal-content calc-modal">
+      <div class="modal-close" id="myDrinksClose">✖</div>
+      <div class="modal-title">🥤 Мои напитки</div>
+
+      <div class="my-drinks-list" id="myDrinksList"></div>
+      <div class="my-drinks-empty" id="myDrinksEmpty" style="display: none;">
+        Пока нет сохранённых напитков. Создайте первый — он появится здесь для добавления в 1 клик.
+      </div>
+      <button class="btn-green" id="myDrinksCreate" style="display: none; margin-top: 4px;">➕ Создать первый напиток</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="hydrationHelpModal">
+    <div class="modal-content calc-modal hydration-help">
+      <div class="modal-close" id="hydrationHelpClose">✖</div>
+      <div class="modal-title">ℹ️ Таблица гидратации</div>
+
+      <div class="hydration-help-list">
+        <div class="hydration-level lvl-100">
+          <div class="hydration-level-head"><span class="hydration-badge">100%</span><span class="hydration-level-title">Чистая основа</span></div>
+          <div class="hydration-drinks">вода, минеральная, нарзан, боржоми, травяной настой, ромашка, мята, мелисса, липа, шиповник, ройбуш, кокосовая вода</div>
+          <div class="hydration-note">Усваивается почти полностью — 1 мл напитка = 1 мл воды.</div>
+        </div>
+        <div class="hydration-level lvl-90">
+          <div class="hydration-level-head"><span class="hydration-badge">90%</span><span class="hydration-level-title">Лёгкие и молочные</span></div>
+          <div class="hydration-drinks">чай, морс, компот, каркаде, молоко, кефир, ряженка, айран, тан, йогурт, изотоник</div>
+          <div class="hydration-note">Почти вода: лёгкие сахара и молочный белок чуть замедляют всасывание.</div>
+        </div>
+        <div class="hydration-level lvl-80">
+          <div class="hydration-level-head"><span class="hydration-badge">80%</span><span class="hydration-level-title">Плотные, соки и кофеин</span></div>
+          <div class="hydration-drinks">кофе, эспрессо, американо, капучино, латте, какао, цикорий, матча, сок, фреш, смузи, квас, бульон</div>
+          <div class="hydration-note">Кофеин мягко выводит воду, а соки и бульоны несут сахар и соль.</div>
+        </div>
+        <div class="hydration-level lvl-70">
+          <div class="hydration-level-head"><span class="hydration-badge">70%</span><span class="hydration-level-title">Сладкие промышленные</span></div>
+          <div class="hydration-drinks">газировка, кола, лимонад, тоник, энергетик, пепси, фанта, спрайт, нектар, пиво безалкогольное</div>
+          <div class="hydration-note">Много сахара и добавок — организм тратит воду на их переработку.</div>
+        </div>
+      </div>
+
+      <div class="hydration-default">Неизвестный напиток → <b>85%</b> (средний показатель). Точное значение можно задать ползунком до добавления.</div>
+      <div class="hydration-alcohol">🍷 Алкоголь: коэффициент <b>0%</b> — он обезвоживает, поэтому в норму воды не засчитывается.</div>
+
+      <button class="btn-green" id="hydrationHelpOk" style="margin-top: 4px;">Закрыть</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+    import {
+      initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
+      doc, setDoc, onSnapshot, increment, arrayUnion, arrayRemove
+    } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+
+    // Service Worker регистрируем сразу на старте страницы, вне проверки авторизации
+    registerSW();
+    function getTodayKey(date = new Date()) {
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
     }
+
+    function getDateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return getTodayKey(d);
+    }
+
+    function getTimeKey(date = new Date()) {
+      return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+    }
+
+    function parseTimeToMinutes(value, fallback) {
+      const parts = String(value || '').split(':').map(Number);
+      if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return fallback;
+      return Math.min(23, Math.max(0, parts[0])) * 60 + Math.min(59, Math.max(0, parts[1]));
+    }
+
+    function entryWater(entry) {
+      if (!entry) return 0;
+      return typeof entry.effectiveAmount === 'number' ? entry.effectiveAmount : (Number(entry.amount) || 0);
+    }
+
+    // Быстрое добавление из ярлыка PWA или уведомления: /?add=300
+    function consumeAddQuery() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const amount = parseInt(params.get('add'), 10);
+        if (!amount || amount <= 0) return 0;
+        params.delete('add');
+        const qs = params.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+        return amount;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    let pendingAddAmount = consumeAddQuery();
 
     const defaultState = {
       profiles: {},
-      settings: { interval: 60, startTime: '08:00', endTime: '22:00', remindersEnabled: false },
-      lastUpdate: todayKey()
+      settings: {
+        interval: 60, startTime: '08:00', endTime: '22:00', remindersEnabled: false,
+        heatMode: false, city: '', cityLabel: '', cityLat: null, cityLon: null,
+        calcProfile: { gender: 'm', age: 30, weight: 70, activity: 'medium', climate: 'normal' },
+        customDrinks: []
+      },
+      lastUpdate: getTodayKey()
     };
 
     let state = JSON.parse(JSON.stringify(defaultState));
-    let reminderInterval = null;
+    let todayData = { date: getTodayKey() };
+    let reminderTimer = null;
+    let lastNotifiedAt = 0;
+    let unsubscribeSnapshot = null;
+    let bannerTimer = null;
+    let initialProfileRequested = false;
+    // Профиль, которому только что добавили воду — после отрисовки покажем всплеск
+    let splashProfile = null;
 
     const firebaseConfig = {
       apiKey: "AIzaSyBh4Govgd_0rbBHoAmJICpaCsN5EGETkGk",
@@ -549,52 +1771,595 @@
       appId: "1:879796253170:web:10ae82a3e82455efe73b6b"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
 
-    function playSound() {
-      try {
-        const audio = document.getElementById('notifySound');
-        audio.currentTime = 0;
-        audio.play().catch(e => console.log('Звук заблокирован:', e));
-      } catch (e) { }
+    // Офлайн-кэш Firestore: запись воды работает без интернета
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch (e) {
+      console.warn('Офлайн-кэш Firestore недоступен, используем getFirestore:', e);
+      db = getFirestore(app);
     }
 
-    let isSyncing = false;
-
-    async function save() {
-      if (isSyncing) return;
-      isSyncing = true;
-      state.lastUpdate = todayKey();
-
-      const now = new Date();
-      const timeString = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      const dateKey = todayKey();
-
-      for (const name in state.profiles) {
-        const cp = state.profiles[name];
-        const currentTotal = cp.drunk;
-        const lastTotal = cp.history[dateKey] || 0;
-
-        if (currentTotal > lastTotal) {
-          const diff = currentTotal - lastTotal;
-          if (!cp.timeline) cp.timeline = {};
-          if (!cp.timeline[dateKey]) cp.timeline[dateKey] = [];
-          cp.timeline[dateKey].push({ id: Date.now(), time: timeString, amount: diff });
-        }
-        cp.history[dateKey] = currentTotal;
+    // Инлайн-баннер вместо alert()
+    function showBanner(message, type = 'error') {
+      const el = document.getElementById('appBanner');
+      if (!el) return;
+      if (bannerTimer) {
+        clearTimeout(bannerTimer);
+        bannerTimer = null;
       }
+      el.textContent = message;
+      el.className = 'banner ' + type;
+      el.style.display = 'block';
+      bannerTimer = setTimeout(() => {
+        el.style.display = 'none';
+        bannerTimer = null;
+      }, 5000);
+    }
 
-      const user = auth.currentUser;
-      if (user) {
+    const reminderSound = {
+      play() {
+        const audio = document.getElementById('notifySound');
+        if (!audio) return;
         try {
-          await db.collection('waterApp').doc(user.uid).set(state);
+          audio.currentTime = 0;
+          const promise = audio.play();
+          if (promise && typeof promise.catch === 'function') {
+            promise.catch(e => console.log('Звук заблокирован:', e));
+          }
+        } catch (e) { }
+      }
+    };
+
+    async function requestAllPermissions() {
+      if (!('Notification' in window)) {
+        showBanner('Этот браузер не поддерживает уведомления.');
+        return false;
+      }
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') {
+        showBanner('Уведомления запрещены в настройках браузера.');
+        return false;
+      }
+      try {
+        const permission = await Notification.requestPermission();
+        return permission === 'granted';
+      } catch (e) {
+        console.error('Ошибка запроса разрешений:', e);
+        showBanner('Не удалось запросить разрешение на уведомления.');
+        return false;
+      }
+    }
+
+    async function sendSystemNotification(title, body) {
+      if (!('Notification' in window)) return false;
+
+      // На Android PWA Notification.permission иногда врёт, поэтому не блокируем показ жёстко:
+      // сначала пробуем запросить разрешение, а потом реально вызываем showNotification.
+      if (Notification.permission === 'default') {
+        try {
+          await Notification.requestPermission();
         } catch (e) {
-          console.error("Ошибка сохранения:", e);
+          console.warn('Не удалось запросить разрешение на уведомления:', e);
         }
       }
-      setTimeout(() => { isSyncing = false; }, 1000);
+
+      const options = {
+        body,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag: 'water-reminder',
+        actions: [{ action: 'add-300', title: '+300 мл' }]
+      };
+
+      let swError = null;
+
+      // На Android уведомление можно показать только через Service Worker
+      if ('serviceWorker' in navigator) {
+        try {
+          const registration = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(resolve => setTimeout(() => resolve(null), 3000))
+          ]);
+          if (registration && typeof registration.showNotification === 'function') {
+            await registration.showNotification(title, options);
+            return true;
+          }
+        } catch (e) {
+          swError = e;
+          console.warn('Service Worker не смог показать уведомление:', e);
+        }
+      }
+
+      try {
+        new Notification(title, options);
+        return true;
+      } catch (e) {
+        console.error('Ошибка системного уведомления:', e);
+      }
+
+      // Баннер только при реальной ошибке показа или явном запрете
+      if (swError || Notification.permission === 'denied') {
+        showBanner('Уведомления заблокированы в настройках браузера/телефона.');
+      }
+      return false;
+    }
+
+    function waterDocRef() {
+      const user = auth.currentUser;
+      return user ? doc(db, 'waterApp', user.uid) : null;
+    }
+
+    // Точечная запись: merge только нужных полей, чтобы не перетирать increment-счётчики
+    async function saveDoc(payload, merge = true) {
+      const ref = waterDocRef();
+      if (!ref) return false;
+      try {
+        await setDoc(ref, payload, { merge });
+        return true;
+      } catch (e) {
+        console.error('Ошибка сохранения:', e);
+        showBanner('Не удалось сохранить данные: ' + (e.message || e.code || e));
+        return false;
+      }
+    }
+
+    // Полная запись документа — только когда локальное состояние авторитетно (новый документ)
+    function persistState(merge = false) {
+      return saveDoc(state, merge);
+    }
+
+    function saveSettings() {
+      return saveDoc({ settings: state.settings }, true);
+    }
+
+    function saveGoal(name, goal) {
+      return saveDoc({ profiles: { [name]: { goal } } }, true);
+    }
+
+    // ===== Жара (+500 мл) и погода по городу =====
+    const HEAT_BONUS = 500;
+    const HEAT_THRESHOLD = 27;
+    let weatherChecked = false;
+
+    function heatBonus() {
+      return state.settings && state.settings.heatMode ? HEAT_BONUS : 0;
+    }
+
+    // Эффективная дневная цель: базовая цель профиля + бонус за жару
+    function getEffectiveGoal(cp) {
+      const base = Number(cp && cp.goal) || 2000;
+      return base + heatBonus();
+    }
+
+    // Текст напоминания с учётом эффективной цели
+    function hydrationHint() {
+      const names = Object.keys(state.profiles || {});
+      if (!names.length) return 'Не забудьте восполнить водный баланс.';
+      const name = names[0];
+      const cp = state.profiles[name];
+      const goal = getEffectiveGoal(cp);
+      const left = Math.max(0, goal - (Number(cp.drunk) || 0));
+      if (left === 0) return `${name}: дневная цель выполнена 👍`;
+      const heatNote = heatBonus() ? ' (жара +500 мл)' : '';
+      return `${name}: осталось ${left} мл из ${goal} мл${heatNote}.`;
+    }
+
+    function hideHeatBanner() {
+      const el = document.getElementById('heatBanner');
+      if (el) el.style.display = 'none';
+    }
+
+    function showHeatBanner(temp, city) {
+      const el = document.getElementById('heatBanner');
+      const text = document.getElementById('heatBannerText');
+      if (!el || !text) return;
+      text.textContent = `В городе ${city} сейчас жарко (+${Math.round(temp)}°C). Добавить +500 мл к цели?`;
+      el.style.display = 'flex';
+    }
+
+    // Погода: кэш на 10 минут, чтобы снапшоты Firestore не дёргали API лишний раз
+    const WEATHER_TTL = 10 * 60 * 1000;
+    const weatherCache = { city: '', at: 0, data: null };
+    let cityBadgeRequest = 0;
+
+    // Актуальная температура по городу: сначала координаты из настроек, иначе геокодинг
+    async function fetchWeatherForCity(city, lat, lon, force) {
+      const key = String(city || '').trim().toLowerCase();
+      if (!key) return null;
+      if (!force && weatherCache.data && weatherCache.city === key && Date.now() - weatherCache.at < WEATHER_TTL) {
+        return weatherCache.data;
+      }
+      let latitude = toCoordValue(lat);
+      let longitude = toCoordValue(lon);
+      let placeName = city;
+      if (latitude === null || longitude === null) {
+        const geoRes = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(city));
+        if (!geoRes.ok) throw new Error('geocoding failed');
+        const geo = await geoRes.json();
+        const place = geo && Array.isArray(geo.results) ? geo.results[0] : null;
+        if (!place) return null;
+        latitude = place.latitude;
+        longitude = place.longitude;
+        placeName = place.name || city;
+      }
+      const forecastRes = await fetch('https://api.open-meteo.com/v1/forecast?current=temperature_2m&timezone=auto&latitude=' + latitude + '&longitude=' + longitude);
+      if (!forecastRes.ok) throw new Error('forecast failed');
+      const forecast = await forecastRes.json();
+      const temp = Number(forecast && forecast.current && forecast.current.temperature_2m);
+      if (!Number.isFinite(temp)) return null;
+      const data = { name: placeName, temp };
+      weatherCache.city = key;
+      weatherCache.at = Date.now();
+      weatherCache.data = data;
+      return data;
+    }
+
+    function setCityBadge(text, type) {
+      const badge = document.getElementById('cityBadge');
+      if (!badge) return;
+      badge.style.display = text ? 'inline-flex' : 'none';
+      badge.className = 'city-badge clickable' + (type ? ' ' + type : '');
+      badge.textContent = text || '';
+    }
+
+    // Живые часы в шапке: «Пн, 30 нояб. · 13:38:05» (локальное время, тикают раз в секунду)
+    let liveClockTimer = null;
+
+    function renderLiveClock() {
+      const el = document.getElementById('liveClock');
+      if (!el) return;
+      const now = new Date();
+      const dateRaw = now.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+      const dateText = dateRaw.charAt(0).toUpperCase() + dateRaw.slice(1);
+      const timeText = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      el.textContent = `${dateText} · ${timeText}`;
+    }
+
+    function stopLiveClock() {
+      if (liveClockTimer) {
+        clearInterval(liveClockTimer);
+        liveClockTimer = null;
+      }
+    }
+
+    function startLiveClock() {
+      stopLiveClock();
+      if (document.visibilityState === 'hidden') return;
+      renderLiveClock();
+      liveClockTimer = setInterval(renderLiveClock, 1000);
+    }
+
+    // Компактный бейдж «📍 Москва: +18°C ✔» рядом с полем города
+    async function updateCityBadge(force = false) {
+      const settings = state.settings || {};
+      const city = String(settings.city || '').trim();
+      if (!city) {
+        setCityBadge('', '');
+        return;
+      }
+      const key = city.toLowerCase();
+      if (!force && weatherCache.data && weatherCache.city === key && Date.now() - weatherCache.at < WEATHER_TTL) {
+        const cachedTemp = Math.round(weatherCache.data.temp);
+        setCityBadge(`📍 ${weatherCache.data.name}: ${cachedTemp > 0 ? '+' : ''}${cachedTemp}°C ✔`, 'ok');
+        return;
+      }
+      const token = ++cityBadgeRequest;
+      setCityBadge('⏳ Проверяем погоду…', 'loading');
+      try {
+        const data = await fetchWeatherForCity(city, settings.cityLat, settings.cityLon, force);
+        if (token !== cityBadgeRequest) return;
+        if (!data) {
+          setCityBadge('Город не найден', 'missing');
+          return;
+        }
+        const temp = Math.round(data.temp);
+        setCityBadge(`📍 ${data.name}: ${temp > 0 ? '+' : ''}${temp}°C ✔`, 'ok');
+      } catch (e) {
+        if (token !== cityBadgeRequest) return;
+        setCityBadge('Погода недоступна', 'missing');
+        console.warn('Погода недоступна:', e);
+      }
+    }
+
+    // Тихо проверяем текущую температуру: Open-Meteo Geocoding + Forecast (без ключей)
+    async function checkWeatherHeat() {
+      const settings = state.settings || {};
+      const city = String(settings.city || '').trim();
+      if (!city || settings.heatMode || weatherChecked) return;
+      weatherChecked = true;
+      try {
+        const data = await fetchWeatherForCity(city, settings.cityLat, settings.cityLon, false);
+        if (!data || data.temp <= HEAT_THRESHOLD) return;
+        if (state.settings.heatMode) return;
+
+        showHeatBanner(data.temp, data.name || city);
+      } catch (e) {
+        console.warn('Проверка погоды недоступна:', e);
+      }
+    }
+
+    // ===== Выбор города: подсказки Open-Meteo и фиксация в settings.city =====
+    function debounce(fn, delay) {
+      let timer = null;
+      return function (...args) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          fn.apply(this, args);
+        }, delay);
+      };
+    }
+
+    function cityDisplayLabel(place) {
+      const name = String((place && place.name) || '').trim();
+      const country = String((place && place.country) || '').trim();
+      return country && country !== name ? `${name}, ${country}` : name;
+    }
+
+    function hideCitySuggest() {
+      const el = document.getElementById('citySuggest');
+      if (!el) return;
+      el.style.display = 'none';
+      el.innerHTML = '';
+    }
+
+    // До 5 подсказок «Город, Страна» на русском языке
+    async function loadCitySuggestions(query) {
+      const el = document.getElementById('citySuggest');
+      if (!el) return;
+      const raw = String(query || '').trim();
+      const term = raw.split(',')[0].trim();
+      if (term.length < 2) {
+        hideCitySuggest();
+        return;
+      }
+      try {
+        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ru&format=json&name=' + encodeURIComponent(term));
+        if (!res.ok) {
+          hideCitySuggest();
+          return;
+        }
+        const data = await res.json();
+        const results = (data && Array.isArray(data.results) ? data.results : []).slice(0, 5);
+        const input = document.getElementById('cityInput');
+        // Пока шёл запрос, пользователь уже напечатал другое — ответ устарел
+        if (input && input.value.trim() !== raw) return;
+        if (!results.length) {
+          hideCitySuggest();
+          return;
+        }
+        el.innerHTML = results.map((place, i) => `<button type="button" class="city-suggest-item" data-index="${i}">📍 ${escapeHtml(cityDisplayLabel(place))}</button>`).join('');
+        el.style.display = 'block';
+        el.querySelectorAll('.city-suggest-item').forEach(btn => {
+          btn.onclick = () => {
+            const place = results[parseInt(btn.dataset.index, 10)];
+            if (!place) return;
+            if (input) input.value = cityDisplayLabel(place);
+            hideCitySuggest();
+            commitCity(place);
+          };
+        });
+      } catch (e) {
+        console.warn('Подсказки города недоступны:', e);
+        hideCitySuggest();
+      }
+    }
+
+    // Фиксируем город в Firestore и сразу запрашиваем погоду
+    async function commitCity(place) {
+      const name = String((place && place.name) || '').trim();
+      if (!name) {
+        setCityBadge('Город не найден', 'missing');
+        return;
+      }
+      state.settings = {
+        ...state.settings,
+        city: name,
+        cityLabel: cityDisplayLabel(place),
+        cityLat: toCoordValue(place.latitude),
+        cityLon: toCoordValue(place.longitude)
+      };
+      weatherChecked = false;
+      weatherCache.city = '';
+      weatherCache.data = null;
+      await saveSettings();
+      await updateCityBadge(true);
+      checkWeatherHeat();
+    }
+
+    // Enter или кнопка «Сохранить»: геокодируем введённый текст
+    async function saveCityFromInput() {
+      const input = document.getElementById('cityInput');
+      if (!input) return;
+      const query = input.value.trim();
+      hideCitySuggest();
+      if (!query) {
+        state.settings = { ...state.settings, city: '', cityLabel: '', cityLat: null, cityLon: null };
+        weatherCache.city = '';
+        weatherCache.data = null;
+        setCityBadge('', '');
+        await saveSettings();
+        return;
+      }
+      // «Город, Страна» — для поиска берём часть до запятой
+      const term = query.split(',')[0].trim() || query;
+      setCityBadge('⏳ Проверяем город…', 'loading');
+      let place = null;
+      try {
+        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(term));
+        if (res.ok) {
+          const data = await res.json();
+          place = data && Array.isArray(data.results) ? data.results[0] : null;
+        }
+      } catch (e) {
+        console.warn('Геокодинг города недоступен:', e);
+      }
+      if (!place) {
+        setCityBadge('Город не найден', 'missing');
+        return;
+      }
+      input.value = cityDisplayLabel(place);
+      await commitCity(place);
+    }
+
+    // Сброс дня: пишем нули явно и не трогаем остальные дни
+    function saveDayReset(names, dateKey) {
+      const profiles = {};
+      names.forEach(name => {
+        profiles[name] = { drunk: 0, history: { [dateKey]: 0 }, timeline: { [dateKey]: [] } };
+      });
+      return saveDoc({ lastUpdate: dateKey, profiles }, true);
+    }
+
+    function reloadToday() {
+      const today = getTodayKey();
+      const names = Object.keys(state.profiles);
+      names.forEach(name => {
+        const cp = state.profiles[name];
+        cp.drunk = 0;
+        if (!cp.history) cp.history = {};
+        cp.history[today] = 0;
+        if (!cp.timeline) cp.timeline = {};
+        cp.timeline[today] = [];
+      });
+      state.lastUpdate = today;
+      todayData = { date: today };
+      lastNotifiedAt = 0;
+      updateUI();
+      saveDayReset(names, today);
+    }
+
+    async function addWater(name, amount, coefficient = 1, drinkName = '') {
+      const cp = state.profiles[name];
+      if (!cp) return;
+
+      // Проверка смены суток перед записью
+      if (todayData.date !== getTodayKey()) reloadToday();
+
+      const dateKey = todayData.date;
+      const effectiveAmount = Math.round(amount * coefficient);
+      const entry = { id: Date.now(), time: getTimeKey(), amount, effectiveAmount };
+      // Название напитка (кефир, морс…) сохраняем в записи, чтобы видеть его в истории
+      if (drinkName) entry.label = drinkName;
+
+      if (!cp.timeline) cp.timeline = {};
+      if (!cp.timeline[dateKey]) cp.timeline[dateKey] = [];
+      cp.timeline[dateKey].push(entry);
+      cp.drunk += effectiveAmount;
+      if (!cp.history) cp.history = {};
+      cp.history[dateKey] = (cp.history[dateKey] || 0) + effectiveAmount;
+      splashProfile = name;
+      updateUI();
+
+      const ref = waterDocRef();
+      if (!ref) return;
+      try {
+        await setDoc(ref, {
+          lastUpdate: dateKey,
+          profiles: {
+            [name]: {
+              drunk: increment(effectiveAmount),
+              history: { [dateKey]: increment(effectiveAmount) },
+              timeline: { [dateKey]: arrayUnion(entry) }
+            }
+          }
+        }, { merge: true });
+      } catch (e) {
+        console.error('Ошибка записи воды:', e);
+        showBanner('Записано локально, синхронизация не удалась. Проверьте интернет.');
+      }
+    }
+
+    // ===== Визуальный стакан, неделя, утренний старт =====
+    const WEEK_LABELS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    // Дни текущей недели (Пн–Вс) с локальными ключами дат
+    function getWeekDays() {
+      const now = new Date();
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const todayKey = getTodayKey(now);
+      return WEEK_LABELS.map((label, i) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const key = getTodayKey(d);
+        return { label, key, isToday: key === todayKey };
+      });
+    }
+
+    function entryMinutes(entry) {
+      if (!entry) return null;
+      if (typeof entry.id === 'number' && entry.id > 0) {
+        const d = new Date(entry.id);
+        return d.getHours() * 60 + d.getMinutes();
+      }
+      const parts = String(entry.time || '').split(':').map(Number);
+      if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+        return parts[0] * 60 + parts[1];
+      }
+      return null;
+    }
+
+    // Время первой записи за день в минутах от полуночи (локально)
+    function getFirstEntryMinutes(entries) {
+      if (!Array.isArray(entries) || entries.length === 0) return null;
+      return entries.reduce((min, entry) => {
+        const minutes = entryMinutes(entry);
+        if (minutes === null) return min;
+        return min === null ? minutes : Math.min(min, minutes);
+      }, null);
+    }
+
+    function renderWeekRow(cp) {
+      const goal = getEffectiveGoal(cp);
+      return getWeekDays().map(day => {
+        const value = (cp.history && cp.history[day.key]) || 0;
+        const done = value > 0 && value >= goal;
+        return `<div class="week-day">
+                  <span class="week-dot${done ? ' done' : ''}${day.isToday ? ' today' : ''}" title="${day.key}">✓</span>
+                  <span class="week-label">${day.label}</span>
+                </div>`;
+      }).join('');
+    }
+
+    // Разметка стакана: волны, блик, процент, пузырьки, остаток и бейдж утреннего старта
+    function renderGlassBlock(cp, pct) {
+      const isFull = pct >= 100;
+      const remaining = Math.max(0, getEffectiveGoal(cp) - cp.drunk);
+      const cups = Math.ceil(remaining / 300);
+      const firstMinutes = getFirstEntryMinutes(cp.timeline ? cp.timeline[getTodayKey()] : null);
+      const morningStart = firstMinutes !== null && firstMinutes < 10 * 60;
+      const percentClass = 'percent' + (isFull ? ' high full' : (pct >= 40 ? ' high' : ''));
+      let bubbles = '';
+      for (let i = 0; i < 7; i++) bubbles += '<span class="bubble"></span>';
+
+      return `
+        <div class="glass-wrap${isFull ? ' full' : ''}">
+          <div class="glass-glow"></div>
+          <div class="glass">
+            <div class="glass-inner">
+              <div class="glass-water${isFull ? ' full' : ''}" style="height: ${pct}%"></div>
+              ${bubbles}
+              <div class="glass-gloss"></div>
+            </div>
+            <svg class="glass-svg" viewBox="0 0 120 160" width="120" height="160" aria-hidden="true">
+              <path d="M4.8 1 L115.2 1 L105.6 140.8 L100.8 153.6 L88.8 159 L31.2 159 L19.2 153.6 L14.4 140.8 Z"></path>
+            </svg>
+            <div class="${percentClass}">${pct}%</div>
+          </div>
+        </div>
+        <div class="glass-caption">
+          <div class="remaining">Осталось ${remaining} мл</div>
+          <div class="remaining-sub">≈ ${cups} стаканов по 300 мл</div>
+        </div>
+        ${morningStart ? '<div class="morning-badge">☀️ Утренний старт засчитан</div>' : ''}
+        <div class="week-row">${renderWeekRow(cp)}</div>
+      `;
     }
 
     function updateUI() {
@@ -603,86 +2368,123 @@
 
       Object.keys(state.profiles).forEach(name => {
         const cp = state.profiles[name];
-        const pct = Math.min(100, Math.round((cp.drunk / cp.goal) * 100));
+        const safeName = escapeHtml(name);
+        const bonus = heatBonus();
+        const goal = getEffectiveGoal(cp);
+        const pct = Math.min(100, Math.round((cp.drunk / goal) * 100));
         const card = document.createElement('div');
         card.className = 'profile-card' + (pct >= 100 ? ' goal-reached' : '');
         card.onclick = (e) => { if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return; openModal(name); };
 
         card.innerHTML = `
-          <div class="profile-name">${name}</div>
-          <div class="glass-container">
-            <div class="water" style="height: ${pct}%"></div>
-            <div class="percent">${pct >= 100 ? '🎉 100%' : pct + '%'}</div>
-          </div>
+          <div class="profile-name">${safeName}</div>
+          ${renderGlassBlock(cp, pct)}
           <div class="stats">
             <div class="stat"><div class="value">${cp.drunk}</div><div class="label">мл выпито</div></div>
-            <div class="stat"><div class="value">${cp.goal}</div><div class="label">мл цель</div></div>
-            <div class="stat"><div class="value">${Math.max(0, cp.goal - cp.drunk)}</div><div class="label">мл осталось</div></div>
+            <div class="stat"><div class="value">${goal}</div><div class="label">мл цель${bonus ? ' ☀️' : ''}</div></div>
+            <div class="stat"><div class="value">${Math.max(0, goal - cp.drunk)}</div><div class="label">мл осталось</div></div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-add" data-name="${name}" data-amount="100" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 100</button>
-            <button class="btn btn-add" data-name="${name}" data-amount="200" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 200</button>
-            <button class="btn btn-add" data-name="${name}" data-amount="300" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 300</button>
+            <button class="btn btn-add" data-name="${safeName}" data-amount="100" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 100</button>
+            <button class="btn btn-add" data-name="${safeName}" data-amount="200" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 200</button>
+            <button class="btn btn-add" data-name="${safeName}" data-amount="300" style="background: #3498db; font-size: 13px; padding: 8px 4px;">💧 300</button>
           </div>
           <div class="btn-row">
-            <button class="btn btn-add" data-name="${name}" data-action="coffee" style="background: #8e44ad; font-size: 12px; flex: 2;">☕ Кофе 200</button>
-            <button class="btn btn-add" data-name="${name}" data-action="tea" style="background: #16a085; font-size: 12px; flex: 2;">🍵 Чай 300</button>
-            <button class="btn btn-reset" data-name="${name}" data-action="reset" style="flex: 1; font-size: 12px;">Сброс</button>
+            <button class="btn btn-add" data-name="${safeName}" data-action="coffee" style="background: #8e44ad; font-size: 12px; flex: 2;">☕ Кофе 200</button>
+            <button class="btn btn-add" data-name="${safeName}" data-action="tea" style="background: #16a085; font-size: 12px; flex: 2;">🍵 Чай 300</button>
+            <button class="btn btn-add" data-name="${safeName}" data-action="my-drinks" style="background: #2c7da0; font-size: 12px; flex: 2;">🥤 Мои напитки</button>
           </div>
-          <div class="goal-input" onclick="event.stopPropagation()">Цель: <input type="number" data-name="${name}" class="goal-field" value="${cp.goal}" min="500" step="100"> мл</div>
-          <button class="calc-btn" data-name="${name}" data-action="calc">📊 Рассчитать норму</button>
+          <div class="btn-row">
+            <button class="btn btn-add" data-name="${safeName}" data-action="custom" style="background: #e67e22; font-size: 12px; flex: 1;">➕ Свой напиток</button>
+            <button type="button" class="drink-help-mini" data-action="drink-help" title="Таблица гидратации" aria-label="Таблица гидратации">ℹ️</button>
+          </div>
+          <div class="goal-input" onclick="event.stopPropagation()">Цель: <input type="number" data-name="${safeName}" class="goal-field" value="${cp.goal}" min="500" step="100"> мл${bonus ? `<span class="heat-badge">☀️ +${HEAT_BONUS} → ${goal} мл</span>` : ''}</div>
+          <button class="calc-btn" data-name="${safeName}" data-action="calc">📊 Рассчитать норму</button>
+          <button type="button" class="card-reset-link" data-name="${safeName}" data-action="reset">🔄 Сбросить за сегодня</button>
         `;
         container.appendChild(card);
+
+        // Короткий всплеск: покачивание стакана + пузырьки после добавления воды
+        if (splashProfile === name) {
+          const glassEl = card.querySelector('.glass');
+          if (glassEl) {
+            glassEl.classList.add('splashing');
+            setTimeout(() => glassEl.classList.remove('splashing'), 1400);
+          }
+        }
       });
+
+      splashProfile = null;
 
       document.querySelectorAll('.btn-add[data-amount]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          state.profiles[btn.dataset.name].drunk += parseInt(btn.dataset.amount);
-          updateUI();
-          save();
+          addWater(btn.dataset.name, parseInt(btn.dataset.amount, 10), 1);
         };
       });
 
       document.querySelectorAll('[data-action="coffee"]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          state.profiles[btn.dataset.name].drunk += Math.round(200 * 0.8);
-          updateUI();
-          save();
+          addWater(btn.dataset.name, 200, 0.8);
         };
       });
 
       document.querySelectorAll('[data-action="tea"]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          state.profiles[btn.dataset.name].drunk += Math.round(300 * 0.9);
-          updateUI();
-          save();
+          addWater(btn.dataset.name, 300, 0.9);
+        };
+      });
+
+      // «Мои напитки»: модалка со сохранёнными напитками — добавление в 1 клик
+      document.querySelectorAll('[data-action="my-drinks"]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openMyDrinksModal(btn.dataset.name);
+        };
+      });
+
+      // «Свой напиток»: модалка со смарт-коэффициентом гидратации
+      document.querySelectorAll('[data-action="custom"]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openCustomDrinkModal(btn.dataset.name);
+        };
+      });
+
+      // Мини-иконка «ℹ️» рядом с кнопкой: шпаргалка по гидратации
+      document.querySelectorAll('[data-action="drink-help"]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openHydrationHelpModal();
         };
       });
 
       document.querySelectorAll('[data-action="reset"]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          if (confirm(`Сбросить прогресс для "${btn.dataset.name}"?`)) {
-            const name = btn.dataset.name;
-            state.profiles[name].drunk = 0;
-            const today = todayKey();
-            if (state.profiles[name].timeline) state.profiles[name].timeline[today] = [];
-            if (state.profiles[name].history) state.profiles[name].history[today] = 0;
-            updateUI();
-            save();
-          }
+          if (!confirm(`Сбросить все записи за сегодня для "${btn.dataset.name}"?`)) return;
+          const name = btn.dataset.name;
+          const cp = state.profiles[name];
+          const today = getTodayKey();
+          cp.drunk = 0;
+          if (!cp.timeline) cp.timeline = {};
+          cp.timeline[today] = [];
+          if (!cp.history) cp.history = {};
+          cp.history[today] = 0;
+          updateUI();
+          saveDayReset([name], today);
         };
       });
 
       document.querySelectorAll('.goal-field').forEach(input => {
         input.onchange = (e) => {
-          const val = parseInt(e.target.value);
+          const val = parseInt(e.target.value, 10);
           if (val >= 500) {
             state.profiles[e.target.dataset.name].goal = val;
-            save(); updateUI();
+            saveGoal(e.target.dataset.name, val);
+            updateUI();
           }
         };
       });
@@ -690,21 +2492,508 @@
       document.querySelectorAll('[data-action="calc"]').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          const name = btn.dataset.name;
-          const weightStr = prompt("Ваш вес (кг):", "70");
-          if (!weightStr) return;
-          const weight = parseFloat(weightStr);
-          if (isNaN(weight) || weight <= 0) return alert("Введите корректный вес.");
-          const activityStr = prompt("Уровень активности:\n1 - Сидячий\n2 - Умеренный\n3 - Высокий", "1");
-          if (!activityStr) return;
-          const act = parseInt(activityStr);
-          let coef = act === 2 ? 1.1 : (act === 3 ? 1.2 : 1.0);
-          const calcGoal = Math.round((weight * 30 * coef) / 50) * 50;
-          state.profiles[name].goal = calcGoal;
-          save(); updateUI();
-          alert(`✅ Норма для "${name}": ${calcGoal} мл`);
+          openCalcModal(btn.dataset.name);
         };
       });
+    }
+
+    // ===== Калькулятор нормы: параметры живут в settings.calcProfile =====
+    const DEFAULT_CALC_PROFILE = { gender: 'm', age: 30, weight: 70, activity: 'medium', climate: 'normal' };
+    const CALC_LIMITS = { ageMin: 14, ageMax: 100, weightMin: 30, weightMax: 200 };
+    let calcValues = null;
+    let calcTarget = null;
+
+    function clampNumber(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    // «30 лет», «31 год», «32 года» — падеж для красивого подписывания возраста
+    function ageYearsLabel(age) {
+      const rest = age % 100;
+      if (rest >= 11 && rest <= 14) return age + ' лет';
+      const last = age % 10;
+      if (last === 1) return age + ' год';
+      if (last >= 2 && last <= 4) return age + ' года';
+      return age + ' лет';
+    }
+
+    // Координаты из Firestore: null/undefined/'' — это «нет координат», а не 0
+    function toCoordValue(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const num = Number(value);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function normalizeCalcProfile(raw) {
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const gender = src.gender === 'f' ? 'f' : 'm';
+      const activity = ['low', 'medium', 'high'].indexOf(src.activity) >= 0 ? src.activity : 'medium';
+      const climate = src.climate === 'hot' ? 'hot' : 'normal';
+      const rawAge = Math.round(Number(src.age));
+      const rawWeight = Math.round(Number(src.weight));
+      return {
+        gender,
+        age: clampNumber(Number.isFinite(rawAge) ? rawAge : DEFAULT_CALC_PROFILE.age, CALC_LIMITS.ageMin, CALC_LIMITS.ageMax),
+        weight: clampNumber(Number.isFinite(rawWeight) ? rawWeight : DEFAULT_CALC_PROFILE.weight, CALC_LIMITS.weightMin, CALC_LIMITS.weightMax),
+        activity,
+        climate
+      };
+    }
+
+    // База 30 мл/кг + поправки на пол, возраст, активность и климат; clamp 1000–5000 мл
+    function computeNormGoal(values) {
+      const p = normalizeCalcProfile(values);
+      const genderCoef = p.gender === 'm' ? 1.0 : 0.95;
+      const ageCoef = p.age < 18 ? 1.1 : (p.age <= 30 ? 1.05 : (p.age <= 55 ? 1.0 : 0.95));
+      const activityCoef = p.activity === 'low' ? 1.0 : (p.activity === 'high' ? 1.2 : 1.1);
+      const climateCoef = p.climate === 'hot' ? 1.1 : 1.0;
+      const rawGoal = p.weight * 30 * genderCoef * ageCoef * activityCoef * climateCoef;
+      return Math.min(5000, Math.max(1000, Math.round(rawGoal / 50) * 50));
+    }
+
+    // Синхронизация контролов модалки с текущими значениями и живой пересчёт
+    function renderCalcModal() {
+      if (!calcValues) return;
+      document.querySelectorAll('#calcGender .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === calcValues.gender);
+      });
+      document.querySelectorAll('#calcActivity .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.activity === calcValues.activity);
+      });
+      document.querySelectorAll('#calcClimate .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.climate === calcValues.climate);
+      });
+      const ageRange = document.getElementById('calcAgeRange');
+      const ageValue = document.getElementById('calcAgeValue');
+      const weightRange = document.getElementById('calcWeightRange');
+      const weightValue = document.getElementById('calcWeightValue');
+      const result = document.getElementById('calcResult');
+      if (ageRange) ageRange.value = calcValues.age;
+      if (ageValue) ageValue.textContent = ageYearsLabel(calcValues.age);
+      if (weightRange) weightRange.value = calcValues.weight;
+      if (weightValue) weightValue.textContent = calcValues.weight + ' кг';
+      if (result) result.textContent = String(computeNormGoal(calcValues));
+    }
+
+    function openCalcModal(name) {
+      calcTarget = name;
+      calcValues = normalizeCalcProfile(state.settings && state.settings.calcProfile);
+      const title = document.getElementById('calcTitle');
+      if (title) title.textContent = '📊 Норма для «' + name + '»';
+      renderCalcModal();
+      const modal = document.getElementById('calcModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeCalcModal() {
+      const modal = document.getElementById('calcModal');
+      if (modal) modal.style.display = 'none';
+      calcTarget = null;
+    }
+
+    function initCalcModal() {
+      const modal = document.getElementById('calcModal');
+      if (!modal) return;
+      const closeBtn = document.getElementById('calcClose');
+      if (closeBtn) closeBtn.onclick = closeCalcModal;
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeCalcModal(); });
+
+      document.querySelectorAll('#calcGender .seg-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!calcValues) return;
+          calcValues.gender = btn.dataset.gender;
+          renderCalcModal();
+        };
+      });
+      document.querySelectorAll('#calcActivity .seg-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!calcValues) return;
+          calcValues.activity = btn.dataset.activity;
+          renderCalcModal();
+        };
+      });
+      document.querySelectorAll('#calcClimate .seg-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!calcValues) return;
+          calcValues.climate = btn.dataset.climate;
+          renderCalcModal();
+        };
+      });
+
+      const ageRange = document.getElementById('calcAgeRange');
+      if (ageRange) {
+        ageRange.addEventListener('input', () => {
+          if (!calcValues) return;
+          calcValues.age = clampNumber(Math.round(Number(ageRange.value) || 0), CALC_LIMITS.ageMin, CALC_LIMITS.ageMax);
+          renderCalcModal();
+        });
+      }
+      const weightRange = document.getElementById('calcWeightRange');
+      if (weightRange) {
+        weightRange.addEventListener('input', () => {
+          if (!calcValues) return;
+          calcValues.weight = clampNumber(Math.round(Number(weightRange.value) || 0), CALC_LIMITS.weightMin, CALC_LIMITS.weightMax);
+          renderCalcModal();
+        });
+      }
+
+      document.querySelectorAll('#calcModal .calc-step-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (!calcValues) return;
+          const step = parseInt(btn.dataset.dir, 10) || 1;
+          if (btn.dataset.step === 'age') {
+            calcValues.age = clampNumber(calcValues.age + step, CALC_LIMITS.ageMin, CALC_LIMITS.ageMax);
+          } else {
+            calcValues.weight = clampNumber(calcValues.weight + step, CALC_LIMITS.weightMin, CALC_LIMITS.weightMax);
+          }
+          renderCalcModal();
+        };
+      });
+
+      const saveBtn = document.getElementById('calcSave');
+      if (saveBtn) saveBtn.onclick = saveCalcNorm;
+    }
+
+    // Сохраняем норму профиля и параметры калькулятора в settings.calcProfile
+    async function saveCalcNorm() {
+      if (!calcTarget || !calcValues || !state.profiles[calcTarget]) {
+        closeCalcModal();
+        return;
+      }
+      const name = calcTarget;
+      const profile = normalizeCalcProfile(calcValues);
+      const goal = computeNormGoal(profile);
+      state.profiles[name].goal = goal;
+      state.settings = { ...state.settings, calcProfile: profile };
+      closeCalcModal();
+      updateUI();
+      const bonus = heatBonus();
+      showBanner(`✅ Норма для «${name}»: ${goal} мл${bonus ? ` (с жарой ${goal + bonus} мл)` : ''}`, 'info');
+      await saveGoal(name, goal);
+      await saveSettings();
+    }
+
+    // ===== «Свой напиток»: категории, смарт-коэффициент и последние 3 напитка =====
+    // Ключевые слова проверяются по подстроке в нижнем регистре, порядок важен:
+    // 4 уровня гидратации: 100% → 90% → 80% → 70%, неизвестное → 85%.
+    const DRINK_CATEGORIES = [
+      {
+        label: 'Чистая основа', coefficient: 1,
+        keywords: ['вод', 'минерал', 'нарзан', 'боржоми', 'травян', 'ромашк', 'мят', 'мелисс', 'липа', 'шиповник', 'ройбуш', 'кокосов']
+      },
+      {
+        label: 'Лёгкие и молочные', coefficient: 0.9,
+        keywords: ['чай', 'морс', 'компот', 'каркаде', 'молок', 'кефир', 'ряженк', 'айран', 'тан', 'йогурт', 'изотоник']
+      },
+      {
+        label: 'Плотные, соки и кофеин', coefficient: 0.8,
+        keywords: ['кофе', 'эспрессо', 'американо', 'капучино', 'латте', 'какао', 'цикорий', 'матча', 'сок', 'фреш', 'смузи', 'квас', 'бульон']
+      },
+      {
+        label: 'Сладкие промышленные', coefficient: 0.7,
+        keywords: ['газиров', 'кола', 'лимонад', 'тоник', 'энергетик', 'пепси', 'фанта', 'спрайт', 'нектар', 'пиво безалк']
+      }
+    ];
+    const DRINK_DEFAULT = { label: 'Другой напиток', coefficient: 0.85 };
+    const CUSTOM_DRINKS_LIMIT = 10;
+    let customDrinkTarget = null;
+    let myDrinksTarget = null;
+    let customDrinkState = { name: '', volume: 300, coefficient: DRINK_DEFAULT.coefficient };
+
+    // Умный расчёт: «вода» → 1, «кефир» → 0.9, «сок»/«квас» → 0.8, «кола» → 0.7, неизвестное → 0.85
+    function detectDrinkCategory(name) {
+      const value = String(name || '').toLowerCase().replace(/ё/g, 'е');
+      if (!value.trim()) return { label: DRINK_DEFAULT.label, coefficient: DRINK_DEFAULT.coefficient };
+      const found = DRINK_CATEGORIES.find(cat => cat.keywords.some(keyword => value.indexOf(keyword) !== -1));
+      return found
+        ? { label: found.label, coefficient: found.coefficient }
+        : { label: DRINK_DEFAULT.label, coefficient: DRINK_DEFAULT.coefficient };
+    }
+
+    // Коэффициент храним как долю 0.5–1, но принимаем и проценты (85 → 0.85)
+    function normalizeDrinkCoefficient(value) {
+      let num = Number(value);
+      if (!Number.isFinite(num) || num <= 0) return DRINK_DEFAULT.coefficient;
+      if (num > 1) num = num / 100;
+      return Math.round(clampNumber(num, 0.5, 1) * 100) / 100;
+    }
+
+    // Объём: шаг 50 мл в диапазоне 50–1000 мл
+    function normalizeDrinkVolume(value) {
+      const num = Number(value);
+      const base = Number.isFinite(num) && num > 0 ? num : 300;
+      return clampNumber(Math.round(base / 50) * 50, 50, 1000);
+    }
+
+    // Последние уникальные напитки: без повторов по имени, максимум 10
+    function normalizeCustomDrinks(list) {
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      const result = [];
+      list.forEach(item => {
+        const raw = typeof item === 'string' ? { name: item } : (item || {});
+        const name = String(raw.name || '').trim().slice(0, 40);
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push({
+          name,
+          volume: normalizeDrinkVolume(raw.volume),
+          coefficient: normalizeDrinkCoefficient(raw.coefficient)
+        });
+      });
+      return result.slice(0, CUSTOM_DRINKS_LIMIT);
+    }
+
+    function renderCustomDrinkModal() {
+      const volume = normalizeDrinkVolume(customDrinkState.volume);
+      const coefficient = normalizeDrinkCoefficient(customDrinkState.coefficient);
+      const detected = detectDrinkCategory(customDrinkState.name);
+
+      const chips = document.getElementById('customDrinkChips');
+      const empty = document.getElementById('customDrinkChipsEmpty');
+      const drinks = normalizeCustomDrinks(state.settings && state.settings.customDrinks);
+      if (chips) {
+        chips.innerHTML = drinks.map(drink => {
+          const active = drink.name.toLowerCase() === String(customDrinkState.name || '').trim().toLowerCase()
+            && drink.volume === volume;
+          return `<button type="button" class="drink-chip${active ? ' active' : ''}" data-drink="${escapeHtml(drink.name)}" data-drink-volume="${drink.volume}" data-coefficient="${drink.coefficient}">${escapeHtml(drink.name)} · ${drink.volume} мл</button>`;
+        }).join('');
+        chips.querySelectorAll('[data-drink]').forEach(btn => {
+          btn.onclick = () => {
+            customDrinkState.name = btn.dataset.drink;
+            customDrinkState.volume = normalizeDrinkVolume(btn.dataset.drinkVolume);
+            customDrinkState.coefficient = normalizeDrinkCoefficient(btn.dataset.coefficient);
+            const nameInput = document.getElementById('customDrinkName');
+            if (nameInput) nameInput.value = customDrinkState.name;
+            renderCustomDrinkModal();
+          };
+        });
+      }
+      if (empty) empty.style.display = drinks.length ? 'none' : 'block';
+
+      const volumeRange = document.getElementById('customDrinkVolumeRange');
+      if (volumeRange) volumeRange.value = volume;
+      const volumeValue = document.getElementById('customDrinkVolumeValue');
+      if (volumeValue) volumeValue.textContent = volume + ' мл';
+      document.querySelectorAll('#customDrinkVolumes [data-volume]').forEach(btn => {
+        btn.classList.toggle('active', normalizeDrinkVolume(btn.dataset.volume) === volume);
+      });
+
+      const categoryEl = document.getElementById('customDrinkCategory');
+      if (categoryEl) categoryEl.textContent = detected.label;
+      const coefEl = document.getElementById('customDrinkCoef');
+      if (coefEl) coefEl.textContent = Math.round(coefficient * 100) + '%';
+      const effectiveEl = document.getElementById('customDrinkEffective');
+      if (effectiveEl) effectiveEl.textContent = String(Math.round(volume * coefficient));
+      const manualValue = document.getElementById('customDrinkManualValue');
+      if (manualValue) manualValue.textContent = Math.round(coefficient * 100) + '%';
+      const coefRange = document.getElementById('customDrinkCoefRange');
+      if (coefRange) coefRange.value = Math.round(coefficient * 100);
+    }
+
+    function openCustomDrinkModal(profileName) {
+      if (!state.profiles[profileName]) return;
+      customDrinkTarget = profileName;
+      customDrinkState = { name: '', volume: 300, coefficient: DRINK_DEFAULT.coefficient };
+      const nameInput = document.getElementById('customDrinkName');
+      if (nameInput) nameInput.value = '';
+      const modal = document.getElementById('customDrinkModal');
+      if (modal) modal.style.display = 'flex';
+      renderCustomDrinkModal();
+      if (nameInput) setTimeout(() => nameInput.focus(), 50);
+    }
+
+    function closeCustomDrinkModal() {
+      const modal = document.getElementById('customDrinkModal');
+      if (modal) modal.style.display = 'none';
+      customDrinkTarget = null;
+    }
+
+    // Шпаргалка с таблицей гидратации: открывается поверх «Своего напитка»
+    function openHydrationHelpModal() {
+      const modal = document.getElementById('hydrationHelpModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeHydrationHelpModal() {
+      const modal = document.getElementById('hydrationHelpModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    // Запоминаем последние 10 уникальных напитков в settings.customDrinks
+    async function rememberCustomDrink(name, volume, coefficient) {
+      const key = name.toLowerCase();
+      const rest = normalizeCustomDrinks(state.settings && state.settings.customDrinks)
+        .filter(drink => drink.name.toLowerCase() !== key);
+      const next = [{ name, volume, coefficient }].concat(rest).slice(0, CUSTOM_DRINKS_LIMIT);
+      state.settings = { ...state.settings, customDrinks: next };
+      await saveSettings();
+    }
+
+    // Убираем напиток из сохранённого списка (не влияет на записи дня)
+    async function forgetCustomDrink(name) {
+      const key = String(name || '').trim().toLowerCase();
+      const rest = normalizeCustomDrinks(state.settings && state.settings.customDrinks)
+        .filter(drink => drink.name.toLowerCase() !== key);
+      state.settings = { ...state.settings, customDrinks: rest };
+      await saveSettings();
+    }
+
+    // «Мои напитки»: повторный выбор сохранённого напитка в 1 клик
+    function renderMyDrinksModal() {
+      const listEl = document.getElementById('myDrinksList');
+      const emptyEl = document.getElementById('myDrinksEmpty');
+      const createBtn = document.getElementById('myDrinksCreate');
+      const drinks = normalizeCustomDrinks(state.settings && state.settings.customDrinks);
+
+      if (listEl) {
+        listEl.innerHTML = drinks.map(drink => `
+          <div class="my-drink-card" data-drink="${escapeHtml(drink.name)}" data-drink-volume="${drink.volume}" data-coefficient="${drink.coefficient}" role="button" tabindex="0">
+            <span class="my-drink-label">${escapeHtml(drink.name)} · ${drink.volume} мл (${Math.round(drink.coefficient * 100)}%)</span>
+            <button type="button" class="my-drink-remove" data-remove="${escapeHtml(drink.name)}" title="Убрать из списка" aria-label="Убрать ${escapeHtml(drink.name)} из списка">✕</button>
+          </div>`).join('');
+        listEl.querySelectorAll('.my-drink-card').forEach(card => {
+          card.onclick = async (e) => {
+            e.stopPropagation();
+            if (e.target.closest('[data-remove]')) return;
+            const profileName = myDrinksTarget;
+            const volume = normalizeDrinkVolume(card.dataset.drinkVolume);
+            const coefficient = normalizeDrinkCoefficient(card.dataset.coefficient);
+            const name = card.dataset.drink;
+            closeMyDrinksModal();
+            if (!profileName || !state.profiles[profileName]) return;
+            await addWater(profileName, volume, coefficient, name);
+            await rememberCustomDrink(name, volume, coefficient);
+          };
+        });
+        listEl.querySelectorAll('[data-remove]').forEach(btn => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            await forgetCustomDrink(btn.dataset.remove);
+            renderMyDrinksModal();
+          };
+        });
+      }
+
+      if (emptyEl) emptyEl.style.display = drinks.length ? 'none' : 'block';
+      if (createBtn) createBtn.style.display = drinks.length ? 'none' : 'block';
+    }
+
+    function openMyDrinksModal(profileName) {
+      if (!state.profiles[profileName]) return;
+      myDrinksTarget = profileName;
+      renderMyDrinksModal();
+      const modal = document.getElementById('myDrinksModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeMyDrinksModal() {
+      const modal = document.getElementById('myDrinksModal');
+      if (modal) modal.style.display = 'none';
+      myDrinksTarget = null;
+    }
+
+    function initMyDrinksModal() {
+      const modal = document.getElementById('myDrinksModal');
+      if (!modal) return;
+      const closeBtn = document.getElementById('myDrinksClose');
+      if (closeBtn) closeBtn.onclick = closeMyDrinksModal;
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeMyDrinksModal(); });
+      const createBtn = document.getElementById('myDrinksCreate');
+      if (createBtn) {
+        createBtn.onclick = () => {
+          const profileName = myDrinksTarget;
+          closeMyDrinksModal();
+          if (profileName) openCustomDrinkModal(profileName);
+        };
+      }
+    }
+
+    async function addCustomDrink() {
+      const profileName = customDrinkTarget;
+      const name = String(customDrinkState.name || '').trim();
+      if (!profileName || !state.profiles[profileName]) {
+        closeCustomDrinkModal();
+        return;
+      }
+      if (!name) {
+        showBanner('Введите название напитка', 'error');
+        const nameInput = document.getElementById('customDrinkName');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      const volume = normalizeDrinkVolume(customDrinkState.volume);
+      const coefficient = normalizeDrinkCoefficient(customDrinkState.coefficient);
+      closeCustomDrinkModal();
+      await addWater(profileName, volume, coefficient, name);
+      await rememberCustomDrink(name, volume, coefficient);
+    }
+
+    function initCustomDrinkModal() {
+      const modal = document.getElementById('customDrinkModal');
+      if (!modal) return;
+      const closeBtn = document.getElementById('customDrinkClose');
+      if (closeBtn) closeBtn.onclick = closeCustomDrinkModal;
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeCustomDrinkModal(); });
+
+      // Шпаргалка «Таблица гидратации»: кнопка в шапке модалки, крестик и «Закрыть»
+      const helpOpenBtn = document.getElementById('customDrinkHelpBtn');
+      if (helpOpenBtn) helpOpenBtn.onclick = openHydrationHelpModal;
+      const helpModal = document.getElementById('hydrationHelpModal');
+      if (helpModal) {
+        const helpClose = document.getElementById('hydrationHelpClose');
+        if (helpClose) helpClose.onclick = closeHydrationHelpModal;
+        const helpOk = document.getElementById('hydrationHelpOk');
+        if (helpOk) helpOk.onclick = closeHydrationHelpModal;
+        helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHydrationHelpModal(); });
+      }
+
+      const nameInput = document.getElementById('customDrinkName');
+      if (nameInput) {
+        nameInput.addEventListener('input', () => {
+          customDrinkState.name = nameInput.value;
+          // Название всегда пересчитывает коэффициент автоматически
+          customDrinkState.coefficient = detectDrinkCategory(nameInput.value).coefficient;
+          renderCustomDrinkModal();
+        });
+      }
+
+      const volumeRange = document.getElementById('customDrinkVolumeRange');
+      if (volumeRange) {
+        volumeRange.addEventListener('input', () => {
+          customDrinkState.volume = normalizeDrinkVolume(volumeRange.value);
+          renderCustomDrinkModal();
+        });
+      }
+
+      // Ручная корректировка коэффициента: 50–100%
+      const coefRange = document.getElementById('customDrinkCoefRange');
+      if (coefRange) {
+        coefRange.addEventListener('input', () => {
+          customDrinkState.coefficient = normalizeDrinkCoefficient(Number(coefRange.value) / 100);
+          renderCustomDrinkModal();
+        });
+      }
+
+      document.querySelectorAll('#customDrinkVolumes [data-volume]').forEach(btn => {
+        btn.onclick = () => {
+          customDrinkState.volume = normalizeDrinkVolume(btn.dataset.volume);
+          renderCustomDrinkModal();
+        };
+      });
+
+      document.querySelectorAll('#customDrinkModal [data-drink-step]').forEach(btn => {
+        btn.onclick = () => {
+          const step = (parseInt(btn.dataset.dir, 10) || 1) * 50;
+          customDrinkState.volume = normalizeDrinkVolume(customDrinkState.volume + step);
+          renderCustomDrinkModal();
+        };
+      });
+
+      const addBtn = document.getElementById('customDrinkAdd');
+      if (addBtn) addBtn.onclick = addCustomDrink;
     }
 
     function openModal(name) {
@@ -717,19 +3006,18 @@
 
       let sum = 0, count = 0;
       for (let i = 0; i < 7; i++) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const key = getDateKey(-i);
         if (history[key]) { sum += history[key]; count++; }
       }
       document.getElementById('modalAvg').textContent = count ? Math.round(sum / count) + ' мл' : '0 мл';
 
       let streak = 0;
+      const goal = getEffectiveGoal(cp);
       for (let i = 0; i < 30; i++) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const key = getDateKey(-i);
         const val = history[key] || 0;
-        if (val >= cp.goal) streak++;
-        else if (i === 0 && val < cp.goal && val > 0) { continue; } else break;
+        if (val >= goal) streak++;
+        else if (i === 0 && val < goal && val > 0) { continue; } else break;
       }
       document.getElementById('modalStreak').textContent = streak;
 
@@ -737,11 +3025,12 @@
       let html = '';
 
       for (let i = 0; i < 7; i++) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = getTodayKey(d);
         const val = history[key] || 0;
         const label = i === 0 ? 'Сегодня' : (i === 1 ? 'Вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
-        const color = val >= cp.goal ? '#27ae60' : (val > 0 ? '#3498db' : '#bdc3c7');
+        const color = val >= goal ? '#27ae60' : (val > 0 ? '#3498db' : '#bdc3c7');
 
         const hasDetails = timeline[key] && timeline[key].length > 0;
         const arrow = hasDetails ? ' ▼' : '';
@@ -759,9 +3048,9 @@
         if (dayEvents.length > 0) {
           dayEvents.forEach(item => {
             html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; font-size: 13px; color: #555;">
-                       <span>⏱ ${item.time}</span> 
-                       <span style="color: #3498db; font-weight: bold; margin-left: auto; margin-right: 10px;">+${item.amount} мл</span>
-                       <span style="cursor: pointer; color: #e74c3c; font-weight: bold; font-size: 16px;" onclick="deleteEntry('${name}', '${key}', ${item.id})">✖</span>
+                       <span>⏱ ${item.time}${item.label ? ' · ' + escapeHtml(item.label) : ''}</span> 
+                       <span style="color: #3498db; font-weight: bold; margin-left: auto; margin-right: 10px;">+${entryWater(item)} мл</span>
+                       <span data-del-id="${item.id}" data-del-date="${key}" data-del-name="${escapeHtml(name)}" style="cursor: pointer; color: #e74c3c; font-weight: bold; font-size: 16px;">✖</span>
                      </div>`;
           });
         } else {
@@ -771,6 +3060,12 @@
       }
 
       list.innerHTML = html;
+      list.querySelectorAll('[data-del-id]').forEach(el => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          deleteEntry(el.dataset.delName, el.dataset.delDate, Number(el.dataset.delId));
+        };
+      });
       drawModalChart(name, history);
     }
 
@@ -779,34 +3074,49 @@
       if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
     };
 
-    window.deleteEntry = async function (name, dateKey, id) {
-      if (!confirm("Удалить эту запись?")) return;
+    async function deleteEntry(name, dateKey, id) {
+      if (!confirm('Удалить эту запись?')) return;
 
       const cp = state.profiles[name];
-      if (!cp.timeline || !cp.timeline[dateKey]) return;
+      if (!cp || !cp.timeline || !cp.timeline[dateKey]) return;
 
       const entryIndex = cp.timeline[dateKey].findIndex(e => e.id === id);
       if (entryIndex === -1) return;
 
       const entry = cp.timeline[dateKey][entryIndex];
+      // Вычитаем фактическую «водную» часть, а не сырой объём напитка
+      const effectiveAmount = Number(entryWater(entry)) || 0;
       cp.timeline[dateKey].splice(entryIndex, 1);
 
-      cp.drunk -= entry.amount;
-      if (cp.drunk < 0) cp.drunk = 0;
-
-      if (cp.timeline[dateKey]) {
-        cp.history[dateKey] = cp.timeline[dateKey].reduce((sum, item) => sum + item.amount, 0);
-        cp.drunk = cp.history[dateKey];
-      } else {
-        cp.history[dateKey] = 0;
-        cp.drunk = 0;
+      if (!cp.history) cp.history = {};
+      cp.history[dateKey] = Math.max(0, (cp.history[dateKey] || 0) - effectiveAmount);
+      if (dateKey === getTodayKey()) {
+        cp.drunk = Math.max(0, cp.drunk - effectiveAmount);
       }
 
       updateUI();
       openModal(name);
-      isSyncing = false;
-      save();
-    };
+
+      const ref = waterDocRef();
+      if (!ref) return;
+      try {
+        const update = {
+          profiles: {
+            [name]: {
+              history: { [dateKey]: increment(-effectiveAmount) },
+              timeline: { [dateKey]: arrayRemove(entry) }
+            }
+          }
+        };
+        if (dateKey === getTodayKey()) {
+          update.profiles[name].drunk = increment(-effectiveAmount);
+        }
+        await setDoc(ref, update, { merge: true });
+      } catch (e) {
+        console.error('Ошибка удаления записи:', e);
+        showBanner('Не удалось удалить запись из облака. Проверьте интернет.');
+      }
+    }
 
     function closeModal() { document.getElementById('statsModal').style.display = 'none'; }
     document.getElementById('closeModal').onclick = closeModal;
@@ -822,158 +3132,419 @@
       ctx.clearRect(0, 0, W, H);
       const days = [];
       for (let i = 6; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = getTodayKey(d);
         days.push({ label: d.toLocaleDateString('ru-RU', { weekday: 'short' }), value: history[key] || 0 });
       }
       const cp = state.profiles[name];
-      const maxVal = Math.max(cp.goal, ...days.map(d => d.value), 1);
+      const goal = getEffectiveGoal(cp);
+      const maxVal = Math.max(goal, ...days.map(d => d.value), 1);
       const chartH = H - 20; const gap = W / 7; const barW = gap * 0.6;
-      const goalY = chartH - (cp.goal / maxVal) * chartH;
+      const goalY = chartH - (goal / maxVal) * chartH;
       ctx.strokeStyle = '#e74c3c'; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(0, goalY); ctx.lineTo(W, goalY); ctx.stroke(); ctx.setLineDash([]);
       days.forEach((d, i) => {
         const x = i * gap + (gap - barW) / 2;
         const h = (d.value / maxVal) * chartH;
         const y = chartH - h;
-        ctx.fillStyle = d.value >= cp.goal ? '#27ae60' : '#3498db';
+        ctx.fillStyle = d.value >= goal ? '#27ae60' : '#3498db';
         ctx.beginPath(); ctx.roundRect(x, y, barW, Math.max(h, 2), [4, 4, 0, 0]); ctx.fill();
         ctx.fillStyle = '#7f8c8d'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(d.label, x + barW / 2, H - 2);
       });
     }
 
-    document.getElementById('startReminders').onclick = async () => {
-      if (Notification.permission !== 'granted') await Notification.requestPermission();
-      if (Notification.permission !== 'granted') return alert('Разрешите уведомления!');
-      const minutes = parseInt(document.getElementById('intervalInput').value) || 60;
-      const startT = document.getElementById('startTimeInput').value;
-      const endT = document.getElementById('endTimeInput').value;
-      state.settings = { interval: minutes, startTime: startT, endTime: endT, remindersEnabled: true };
-      await save();
-      if (reminderInterval) clearInterval(reminderInterval);
-      reminderInterval = setInterval(() => {
-        const now = new Date();
-        const curMins = now.getHours() * 60 + now.getMinutes();
-        const [sh, sm] = startT.split(':').map(Number);
-        const [eh, em] = endT.split(':').map(Number);
-        if (curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em)) {
-          document.getElementById('waterPopup').style.display = 'flex';
-          playSound();
+    // ===== Напоминания =====
+    function getReminderSettings() {
+      const intervalInput = document.getElementById('intervalInput');
+      const startInput = document.getElementById('startTimeInput');
+      const endInput = document.getElementById('endTimeInput');
+
+      const rawInterval = parseInt(intervalInput.value, 10);
+      const interval = Number.isNaN(rawInterval) ? 60 : Math.min(240, Math.max(15, rawInterval));
+      intervalInput.value = interval;
+
+      return {
+        interval,
+        startTime: startInput.value || '08:00',
+        endTime: endInput.value || '22:00',
+        reminderStart: parseTimeToMinutes(startInput.value, 8 * 60),
+        reminderEnd: parseTimeToMinutes(endInput.value, 22 * 60)
+      };
+    }
+
+    // Окно напоминаний в минутах от полуночи, с поддержкой ночного перехода (start > end)
+    function isReminderWindow(nowMinutes, reminderStart, reminderEnd) {
+      if (reminderStart === reminderEnd) return true;
+      return reminderStart < reminderEnd
+        ? (nowMinutes >= reminderStart && nowMinutes <= reminderEnd)
+        : (nowMinutes >= reminderStart || nowMinutes <= reminderEnd);
+    }
+
+    function getLastEntryTimestamp() {
+      const dateKey = getTodayKey();
+      let last = 0;
+      Object.keys(state.profiles).forEach(name => {
+        const cp = state.profiles[name];
+        const entries = cp && cp.timeline ? cp.timeline[dateKey] : null;
+        if (Array.isArray(entries)) {
+          entries.forEach(entry => {
+            if (typeof entry.id === 'number' && entry.id > last) last = entry.id;
+          });
         }
-      }, minutes * 60000);
-      document.getElementById('status').textContent = `✅ Напоминания каждые ${minutes} мин`;
-      document.getElementById('status').className = 'status on';
-      document.getElementById('startReminders').style.display = 'none';
-      document.getElementById('stopReminders').style.display = 'block';
-    };
+      });
+      return last;
+    }
 
-    document.getElementById('stopReminders').onclick = async () => {
-      if (reminderInterval) clearInterval(reminderInterval);
-      reminderInterval = null;
-      state.settings.remindersEnabled = false;
-      await save();
-      document.getElementById('status').textContent = 'Напоминания выключены';
-      document.getElementById('status').className = 'status';
-      document.getElementById('startReminders').style.display = 'block';
-      document.getElementById('stopReminders').style.display = 'none';
-    };
+    // Защита от «эха» клика: модал появляется ровно под пальцем/курсором, который только что
+    // нажал «Проверить уведомление», поэтому первый клик по кнопке внутри модала игнорируем.
+    const POPUP_CLICK_GUARD_MS = 700;
+    let popupOpenedAt = 0;
 
-    document.getElementById('testNotify').onclick = () => {
-      document.getElementById('waterPopup').style.display = 'flex';
-      playSound();
-    };
+    function showWaterPopup() {
+      const popup = document.getElementById('waterPopup');
+      if (!popup) return;
+      popupOpenedAt = Date.now();
+      popup.style.display = 'flex';
+    }
 
-    let unsubscribeSnapshot = null;
+    function updateReminderUI(enabled, interval) {
+      const status = document.getElementById('status');
+      const toggleBtn = document.getElementById('toggleRemindersBtn');
+      if (status) {
+        status.textContent = enabled ? `✅ Напоминания каждые ${interval} мин` : 'Напоминания выключены';
+        status.className = enabled ? 'status on' : 'status';
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = enabled ? '⏸ Остановить напоминания' : '▶ Включить напоминания';
+        toggleBtn.className = enabled ? 'btn-stop' : 'btn-green';
+      }
+    }
 
-    function startSync() {
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
-      const user = auth.currentUser;
-      if (!user) return;
-      const docRef = db.collection('waterApp').doc(user.uid);
+    function checkAndNotify() {
+      if (!state.settings || !state.settings.remindersEnabled) return;
 
-      unsubscribeSnapshot = docRef.onSnapshot((doc) => {
-        if (isSyncing) return;
-        isSyncing = true;
+      const { interval, reminderStart, reminderEnd } = getReminderSettings();
+      const intervalMs = interval * 60000;
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-        if (doc.exists) {
-          const data = doc.data();
-          if (data && data.profiles) {
-            state = data;
-            const today = todayKey();
+      if (!isReminderWindow(nowMinutes, reminderStart, reminderEnd)) return;
+      // Реальное время с последнего напоминания
+      if (lastNotifiedAt && Date.now() - lastNotifiedAt < intervalMs) return;
+      // Не напоминаем, если воду пили меньше интервала назад
+      const lastEntryAt = getLastEntryTimestamp();
+      if (lastEntryAt && Date.now() - lastEntryAt < intervalMs) return;
 
-            // Если профилей нет (новый пользователь) — спрашиваем имя
-            if (Object.keys(state.profiles).length === 0) {
-              const name = prompt("Как вас зовут?", "Пользователь");
-              if (name && name.trim() !== "") {
-                state.profiles[name.trim()] = { drunk: 0, goal: 2000, history: {} };
-                db.collection('waterApp').doc(user.uid).set(state);
-              } else {
-                // Если не ввели имя, создаем стандартный профиль
-                state.profiles["Пользователь"] = { drunk: 0, goal: 2000, history: {} };
-                db.collection('waterApp').doc(user.uid).set(state);
-              }
-            }
+      lastNotifiedAt = Date.now();
+      showWaterPopup();
+      reminderSound.play();
+      sendSystemNotification('💧 Пора пить воду!', hydrationHint());
+    }
 
-            if (!state.lastUpdate || state.lastUpdate !== today) {
-              for (const name in state.profiles) {
-                state.profiles[name].drunk = 0;
-                if (!state.profiles[name].history) state.profiles[name].history = {};
-                state.profiles[name].history[today] = 0;
-                if (!state.profiles[name].timeline) state.profiles[name].timeline = {};
-                state.profiles[name].timeline[today] = [];
-              }
-              state.lastUpdate = today;
-              db.collection('waterApp').doc(user.uid).set(state);
-            } else {
-              for (const name in state.profiles) {
-                const cp = state.profiles[name];
-                if (cp.history && cp.history[today] !== undefined) {
-                  cp.drunk = cp.history[today];
-                }
-              }
-            }
+    function startReminders(persist = true) {
+      if (reminderTimer) {
+        clearInterval(reminderTimer);
+        reminderTimer = null;
+      }
 
-            if (state.settings) {
-              document.getElementById('intervalInput').value = state.settings.interval || 60;
-              document.getElementById('startTimeInput').value = state.settings.startTime || '08:00';
-              document.getElementById('endTimeInput').value = state.settings.endTime || '22:00';
+      const { interval, startTime, endTime } = getReminderSettings();
+      state.settings = { ...state.settings, interval, startTime, endTime, remindersEnabled: true };
+      if (!lastNotifiedAt) lastNotifiedAt = Date.now();
 
-              if (state.settings.remindersEnabled && !reminderInterval) {
-                const minutes = state.settings.interval;
-                const startT = state.settings.startTime;
-                const endT = state.settings.endTime;
-                reminderInterval = setInterval(() => {
-                  const now = new Date();
-                  const curMins = now.getHours() * 60 + now.getMinutes();
-                  const [sh, sm] = startT.split(':').map(Number);
-                  const [eh, em] = endT.split(':').map(Number);
-                  if (curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em)) {
-                    document.getElementById('waterPopup').style.display = 'flex';
-                    playSound();
-                  }
-                }, minutes * 60000);
-                document.getElementById('status').textContent = `✅ Напоминания каждые ${minutes} мин`;
-                document.getElementById('status').className = 'status on';
-                document.getElementById('startReminders').style.display = 'none';
-                document.getElementById('stopReminders').style.display = 'block';
-              }
-            }
-          }
-        } else {
-          db.collection('waterApp').doc(user.uid).set(state);
+      reminderTimer = setInterval(checkAndNotify, 60000);
+      updateReminderUI(true, interval);
+      if (persist) saveSettings();
+    }
+
+    function stopReminders() {
+      if (reminderTimer) {
+        clearInterval(reminderTimer);
+        reminderTimer = null;
+      }
+      lastNotifiedAt = 0;
+      state.settings = { ...state.settings, remindersEnabled: false };
+      updateReminderUI(false);
+      saveSettings();
+    }
+
+    async function toggleReminders() {
+      if (state.settings && state.settings.remindersEnabled) {
+        stopReminders();
+        return;
+      }
+      const granted = await requestAllPermissions();
+      if (!granted) {
+        showBanner('Разрешите уведомления в браузере, иначе напоминания не появятся.');
+        return;
+      }
+      startReminders();
+    }
+
+    document.getElementById('toggleRemindersBtn').onclick = toggleReminders;
+
+    // Кнопка «Проверить уведомление» — ТОЛЬКО проверка: звук, тестовый модал и системное уведомление.
+    // Вода здесь НЕ начисляется (никаких addWater): +300 мл добавляются лишь по явному действию
+    // пользователя — кнопка «💧 +300 мл» в уведомлении (action === 'add-300')
+    // или кнопка «Я выпил(а) 300 мл» в модале.
+    document.getElementById('testNotify').onclick = async () => {
+      showWaterPopup();
+      reminderSound.play();
+      if (!('Notification' in window)) {
+        showBanner('Этот браузер не поддерживает уведомления.');
+        return;
+      }
+      if (Notification.permission === 'default') {
+        try {
+          await Notification.requestPermission();
+        } catch (e) {
+          console.warn('Не удалось запросить разрешение на уведомления:', e);
         }
+      }
+      // Не блокируем по permission !== 'granted': на Android PWA он может врать
+      const shown = await sendSystemNotification('💧 Тест уведомления', 'Напоминания о воде работают.');
+      if (!shown) console.warn('Тестовое уведомление не показано');
+    };
 
-        updateUI();
-        document.getElementById('loadingScreen').style.display = 'none';
-        document.querySelector('.container').style.display = 'block';
-        setTimeout(() => { isSyncing = false; }, 500);
-      }, (error) => {
-        console.error("Ошибка Firestore (onSnapshot):", error);
+    // Кнопка «Я выпил(а)» в модале — единственное место, где модал начисляет воду
+    const popupDrankBtn = document.getElementById('popupDrankBtn');
+    if (popupDrankBtn) {
+      popupDrankBtn.onclick = (e) => {
+        if (e) e.stopPropagation();
+        // Клик, прилетевший сразу после показа модала, — это «эхо» нажатия на кнопку теста/напоминания
+        if (Date.now() - popupOpenedAt < POPUP_CLICK_GUARD_MS) return;
+        const popup = document.getElementById('waterPopup');
+        if (popup) popup.style.display = 'none';
+        const name = Object.keys(state.profiles)[0];
+        if (name) addWater(name, 300, 1);
+      };
+    }
+
+    // Изменение интервала и времени: сохранение + рестарт таймера
+    ['intervalInput', 'startTimeInput', 'endTimeInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', async () => {
+        const { interval, startTime, endTime } = getReminderSettings();
+        state.settings = {
+          ...state.settings,
+          interval,
+          startTime,
+          endTime,
+          remindersEnabled: !!(state.settings && state.settings.remindersEnabled)
+        };
+        await saveSettings();
+        if (state.settings.remindersEnabled) startReminders(false);
+      });
+    });
+
+    // Догон пропущенных напоминаний и проверка смены суток при возврате в приложение
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') {
+        stopLiveClock();
+        return;
+      }
+      startLiveClock();
+      if (todayData.date !== getTodayKey()) reloadToday();
+      if (state.settings && state.settings.remindersEnabled) checkAndNotify();
+    });
+
+    function normalizeState() {
+      if (!state.profiles) state.profiles = {};
+      // Старые документы могли сохранить неполные настройки — добиваем значениями по умолчанию
+      state.settings = { ...defaultState.settings, ...(state.settings || {}) };
+      state.settings.remindersEnabled = !!state.settings.remindersEnabled;
+      const rawInterval = Number(state.settings.interval);
+      state.settings.interval = Number.isNaN(rawInterval) ? 60 : Math.min(240, Math.max(15, rawInterval));
+      // Жара и город погоды живут в настройках пользователя
+      state.settings.heatMode = !!state.settings.heatMode;
+      state.settings.city = String(state.settings.city || '').trim();
+      state.settings.cityLabel = String(state.settings.cityLabel || '').trim() || state.settings.city;
+      state.settings.cityLat = toCoordValue(state.settings.cityLat);
+      state.settings.cityLon = toCoordValue(state.settings.cityLon);
+      // Параметры калькулятора нормы переживают перезагрузку и живут в облаке
+      state.settings.calcProfile = normalizeCalcProfile(state.settings.calcProfile);
+      // Последние 10 своих напитков тоже храним в настройках
+      state.settings.customDrinks = normalizeCustomDrinks(state.settings.customDrinks);
+      if (!state.lastUpdate) state.lastUpdate = getTodayKey();
+      Object.keys(state.profiles).forEach(name => {
+        const cp = state.profiles[name] || {};
+        cp.drunk = Number(cp.drunk) || 0;
+        cp.goal = Number(cp.goal) || 2000;
+        if (!cp.history) cp.history = {};
+        if (!cp.timeline) cp.timeline = {};
+        state.profiles[name] = cp;
       });
     }
 
-    auth.onAuthStateChanged(user => {
+    function applySettingsToInputs() {
+      if (!state.settings) return;
+      const intervalInput = document.getElementById('intervalInput');
+      const startInput = document.getElementById('startTimeInput');
+      const endInput = document.getElementById('endTimeInput');
+      if (intervalInput) intervalInput.value = state.settings.interval || 60;
+      if (startInput) startInput.value = state.settings.startTime || '08:00';
+      if (endInput) endInput.value = state.settings.endTime || '22:00';
+      const heatToggle = document.getElementById('heatToggle');
+      if (heatToggle) heatToggle.checked = !!state.settings.heatMode;
+      const cityInput = document.getElementById('cityInput');
+      if (cityInput && document.activeElement !== cityInput) {
+        cityInput.value = state.settings.cityLabel || state.settings.city || '';
+      }
+      updateCityBadge();
+      updateReminderUI(!!state.settings.remindersEnabled, state.settings.interval || 60);
+    }
+
+    // Переключение «Жары»: +500 мл ко всем целям, сохранение в настройках
+    async function setHeatMode(enabled) {
+      state.settings = { ...state.settings, heatMode: !!enabled };
+      const heatToggle = document.getElementById('heatToggle');
+      if (heatToggle) heatToggle.checked = !!enabled;
+      if (enabled) hideHeatBanner();
+      updateUI();
+      await saveSettings();
+      if (enabled) showBanner('☀️ Жара включена: цель +500 мл', 'info');
+    }
+
+    const heatToggleEl = document.getElementById('heatToggle');
+    if (heatToggleEl) {
+      heatToggleEl.addEventListener('change', () => setHeatMode(heatToggleEl.checked));
+    }
+
+    const cityInputEl = document.getElementById('cityInput');
+    if (cityInputEl) {
+      // Подсказки «Город, Страна» с задержкой 400 мс после последнего нажатия
+      const requestCitySuggestions = debounce(() => loadCitySuggestions(cityInputEl.value), 400);
+      cityInputEl.addEventListener('input', requestCitySuggestions);
+      cityInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveCityFromInput();
+        } else if (e.key === 'Escape') {
+          hideCitySuggest();
+        }
+      });
+      // Клик по подсказке успевает сработать до скрытия списка
+      cityInputEl.addEventListener('blur', () => setTimeout(hideCitySuggest, 150));
+      // Повторно показываем список при возврате в поле (если город ещё не зафиксирован)
+      cityInputEl.addEventListener('focus', requestCitySuggestions);
+    }
+    const citySaveBtn = document.getElementById('citySaveBtn');
+    if (citySaveBtn) citySaveBtn.addEventListener('click', saveCityFromInput);
+    initCalcModal();
+    initCustomDrinkModal();
+    initMyDrinksModal();
+
+    const heatBannerBtn = document.getElementById('heatBannerBtn');
+    if (heatBannerBtn) heatBannerBtn.onclick = () => setHeatMode(true);
+    const heatBannerClose = document.getElementById('heatBannerClose');
+    if (heatBannerClose) heatBannerClose.onclick = hideHeatBanner;
+
+    // Имя профиля используется как ключ карты в Firestore, поэтому убираем недопустимые символы
+    function sanitizeProfileName(value) {
+      return String(value || '').replace(/[.\[\]$#\/]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    // Имя попадает в HTML-шаблоны наклеек, поэтому экранируем спецсимволы
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function createInitialProfile() {
+      if (initialProfileRequested) return;
+      initialProfileRequested = true;
+      const answer = prompt('Как вас зовут?', 'Пользователь');
+      const name = sanitizeProfileName(answer) || 'Пользователь';
+      const today = getTodayKey();
+      state.profiles[name] = { drunk: 0, goal: 2000, history: { [today]: 0 }, timeline: { [today]: [] } };
+      state.lastUpdate = today;
+      todayData = { date: today };
+      persistState(false);
+    }
+
+    function startSync() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      const ref = waterDocRef();
+      if (!ref) return;
+
+      // Новый вход — снова разрешаем создать профиль, если документ окажется пустым
+      initialProfileRequested = false;
+
+      unsubscribeSnapshot = onSnapshot(ref, (snap) => {
+        try {
+          if (snap.exists()) {
+            state = snap.data() || state;
+            normalizeState();
+
+            if (Object.keys(state.profiles).length === 0) {
+              createInitialProfile();
+            } else {
+              const today = getTodayKey();
+              if (state.lastUpdate !== today) {
+                Object.keys(state.profiles).forEach(name => {
+                  const cp = state.profiles[name];
+                  cp.drunk = 0;
+                  cp.history[today] = 0;
+                  cp.timeline[today] = [];
+                });
+                state.lastUpdate = today;
+                saveDayReset(Object.keys(state.profiles), today);
+              } else {
+                Object.keys(state.profiles).forEach(name => {
+                  const cp = state.profiles[name];
+                  if (cp.history && cp.history[today] !== undefined) cp.drunk = cp.history[today];
+                });
+              }
+            }
+          } else {
+            // Новый пользователь: документа ещё нет — создаём профиль и пишем его в облако
+            normalizeState();
+            createInitialProfile();
+          }
+
+          todayData = { date: state.lastUpdate || getTodayKey() };
+          applySettingsToInputs();
+          if (state.settings.remindersEnabled) {
+            if (!reminderTimer) startReminders(false);
+          } else if (reminderTimer) {
+            clearInterval(reminderTimer);
+            reminderTimer = null;
+            lastNotifiedAt = 0;
+          }
+          updateUI();
+
+          // Тихо проверяем погоду по городу (Open-Meteo), чтобы предложить режим «Жара»
+          checkWeatherHeat();
+
+          document.getElementById('loadingScreen').style.display = 'none';
+          document.querySelector('.container').style.display = 'block';
+
+          // Отложенное добавление воды из ярлыка/уведомления
+          if (pendingAddAmount) {
+            const firstName = Object.keys(state.profiles)[0];
+            if (firstName) {
+              const amount = pendingAddAmount;
+              pendingAddAmount = 0;
+              addWater(firstName, amount, 1);
+            }
+          }
+        } catch (e) {
+          console.error('Ошибка обработки snapshot:', e);
+        }
+      }, (error) => {
+        console.error('Ошибка Firestore (onSnapshot):', error);
+        showBanner('Не удалось загрузить данные. Приложение работает офлайн.');
+        document.getElementById('loadingScreen').style.display = 'none';
+      });
+    }
+
+    onAuthStateChanged(auth, user => {
       if (user) {
         document.getElementById('authScreen').style.display = 'none';
         document.getElementById('userEmail').textContent = user.email || 'Пользователь';
@@ -983,40 +3554,76 @@
         document.querySelector('.container').style.display = 'none';
         document.getElementById('loadingScreen').style.display = 'none';
         document.getElementById('userEmail').textContent = '';
-        if (unsubscribeSnapshot) unsubscribeSnapshot();
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        if (reminderTimer) {
+          clearInterval(reminderTimer);
+          reminderTimer = null;
+        }
       }
     });
 
     // Обработчик кнопки выхода
     document.getElementById('logoutBtn').onclick = () => {
-      if (confirm('Выйти из аккаунта?')) {
-        auth.signOut();
-      }
+      if (confirm('Выйти из аккаунта?')) signOut(auth);
     };
 
     document.getElementById('googleLoginBtn').onclick = () => {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      auth.signInWithPopup(provider).catch(error => {
+      const provider = new GoogleAuthProvider();
+      signInWithPopup(auth, provider).catch(error => {
         document.getElementById('authError').textContent = error.message;
-        console.error("Ошибка входа:", error);
+        console.error('Ошибка входа:', error);
       });
     };
 
+    // Проверка смены суток раз в минуту
     setInterval(() => {
-      const currentDay = todayKey();
-      if (state.lastUpdate && state.lastUpdate !== currentDay) {
-        for (const name in state.profiles) {
-          state.profiles[name].drunk = 0;
-          state.profiles[name].history[currentDay] = 0;
-          if (!state.profiles[name].timeline) state.profiles[name].timeline = {};
-          state.profiles[name].timeline[currentDay] = [];
-        }
-        state.lastUpdate = currentDay;
-        updateUI();
-        const user = auth.currentUser;
-        if (user) db.collection('waterApp').doc(user.uid).set(state);
-      }
-    }, 1000);
+      if (todayData.date !== getTodayKey()) reloadToday();
+    }, 60000);
+
+    // Живые часы в шапке
+    startLiveClock();
+
+    // Клик по бейджу погоды — сброс 10-минутного кэша и принудительный запрос свежей температуры
+    const cityBadgeEl = document.getElementById('cityBadge');
+    if (cityBadgeEl) {
+      cityBadgeEl.title = 'Нажмите, чтобы обновить погоду';
+      cityBadgeEl.style.cursor = 'pointer';
+      cityBadgeEl.addEventListener('click', () => {
+        weatherCache.city = '';
+        weatherCache.at = 0;
+        weatherCache.data = null;
+        updateCityBadge(true);
+      });
+    }
+
+    function registerSW() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        setInterval(() => reg.update(), 10 * 60 * 1000);
+      }).catch(err => console.log('SW registration failed:', err));
+
+      // Кнопка «💧 +300 мл» в системном уведомлении (см. sw.js → notificationclick).
+      // Вода начисляется ТОЛЬКО если пользователь сам нажал это действие (action === 'add-300').
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        const data = event.data || {};
+        if (data.type !== 'add-water') return;
+        if (data.action !== 'add-300') return;
+        const amount = Number(data.amount);
+        if (amount !== 300) return;
+        const name = Object.keys(state.profiles)[0];
+        if (name) addWater(name, amount, 1);
+      });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    }
 
   </script>
 
@@ -1029,27 +3636,11 @@
       <div style="font-size: 50px; margin-bottom: 10px;">💧</div>
       <h2 style="color: #2c3e50; margin-bottom: 10px;">Пора пить воду!</h2>
       <p style="color: #7f8c8d; margin-bottom: 20px;">Не забудьте восполнить водный баланс.</p>
-      <button onclick="document.getElementById('waterPopup').style.display='none';"
-        style="background: #3498db; color: #fff; border: none; padding: 12px 30px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%;">Я
-        выпил(а)</button>
+      <button id="popupDrankBtn"
+        style="background: #3498db; color: #fff; border: none; padding: 12px 30px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%;">Я выпил(а) 300 мл</button>
     </div>
   </div>
 
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then(reg => {
-          setInterval(() => reg.update(), 10 * 60 * 1000);
-        }).catch(err => console.log('SW registration failed:', err));
-        let refreshing;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (refreshing) return;
-          refreshing = true;
-          window.location.reload();
-        });
-      });
-    }
-  </script>
 </body>
 
 </html>
