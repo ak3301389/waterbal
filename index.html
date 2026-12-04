@@ -875,7 +875,7 @@
       flex-wrap: wrap;
     }
 
-    .settings-panel label.heat-toggle {
+    .heat-row label.heat-toggle {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -891,7 +891,7 @@
       white-space: nowrap;
     }
 
-    .settings-panel label.heat-toggle input {
+    .heat-row label.heat-toggle input {
       width: auto;
       margin: 0;
       padding: 0;
@@ -1720,6 +1720,108 @@
       opacity: 0.7;
       cursor: default;
     }
+
+    /* ===== Компактная кнопка «Настройки» (шестерёнка) в шапке ===== */
+    .gear-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      margin-left: auto;
+      border: 1px solid #d6eaf8;
+      border-radius: 10px;
+      background: #eaf4fd;
+      color: #2980b9;
+      font-family: inherit;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .gear-btn:hover {
+      background: #d6ebfb;
+      border-color: #aed6f1;
+    }
+
+    .gear-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Плашка жары и погоды на главном экране (всё остальное — в окне настроек) */
+    .main-weather-row {
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+    }
+
+    .main-weather-row .heat-row {
+      margin-bottom: 0;
+    }
+
+    /* ===== Окно «Настройки» ===== */
+    .settings-modal {
+      display: flex;
+      flex-direction: column;
+      max-width: 460px;
+      max-height: 88vh;
+      padding: 20px;
+    }
+
+    .settings-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .settings-account {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #ecf0f1;
+      text-align: center;
+    }
+
+    .settings-account .account-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #95a5a6;
+      margin-bottom: 4px;
+    }
+
+    .settings-account .account-email {
+      font-size: 13px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+
+    .logout-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e74c3c;
+      border-radius: 10px;
+      background: none;
+      color: #e74c3c;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .logout-btn:hover {
+      background: #fdecea;
+    }
+
+    .logout-btn:active {
+      transform: scale(0.98);
+    }
   </style>
 </head>
 
@@ -1759,11 +1861,9 @@
         <h1 style="text-align: left; margin-bottom: 4px;">💧 Водный баланс</h1>
         <p class="subtitle" style="text-align: left;">Следите за своим водным балансом каждый день</p>
       </div>
-      <div style="text-align: right;">
-        <div id="liveClock" class="live-clock" title="Текущие дата и время">Пн, 30 нояб. · 13:38:05</div>
-        <div id="userEmail" style="font-size: 12px; color: #7f8c8d; margin-bottom: 5px;"></div>
-        <button id="logoutBtn"
-          style="background: none; border: 1px solid #e74c3c; color: #e74c3c; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;">Выйти</button>
+      <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+        <div id="liveClock" class="live-clock" title="Текущие дата и время" style="margin-bottom: 0;">Пн, 30 нояб. · 13:38:05</div>
+        <button id="settingsBtn" type="button" class="gear-btn" title="Настройки" aria-label="Настройки">⚙️</button>
       </div>
     </div>
     <div id="heatBanner" class="heat-banner">
@@ -1772,41 +1872,56 @@
       <button id="heatBannerClose" type="button" class="heat-banner-close" aria-label="Скрыть">✖</button>
     </div>
     <div class="profiles-container" id="profilesContainer"></div>
-    <div class="settings-panel">
-      <label>☀️ Жара и погода</label>
+    <div class="main-weather-row">
       <div class="heat-row">
         <label class="heat-toggle" for="heatToggle"><input type="checkbox" id="heatToggle"> ☀️ Жара (+500 мл)</label>
         <span class="city-badge clickable" id="cityBadge" title="Нажмите, чтобы обновить погоду" style="display: none; cursor: pointer;"></span>
       </div>
-      <div class="city-row">
-        <div class="city-field">
-          <input type="text" id="cityInput" placeholder="Город для погоды" autocomplete="off" maxlength="60" aria-autocomplete="list">
-          <div class="city-suggest" id="citySuggest"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content settings-modal">
+      <div class="modal-close" id="settingsClose" role="button" title="Закрыть" aria-label="Закрыть">✕</div>
+      <div class="modal-title">⚙️ Настройки</div>
+      <div class="settings-panel settings-modal-body">
+        <label>Город для погоды</label>
+        <div class="city-row">
+          <div class="city-field">
+            <input type="text" id="cityInput" placeholder="Город для погоды" autocomplete="off" maxlength="60"
+              aria-autocomplete="list">
+            <div class="city-suggest" id="citySuggest"></div>
+          </div>
+          <button type="button" class="city-save" id="citySaveBtn">Сохранить</button>
         </div>
-        <button type="button" class="city-save" id="citySaveBtn">Сохранить</button>
-      </div>
-      <div class="weather-source-row">
-        <select id="weatherSourceSelect" class="weather-source-select" aria-label="Источник погоды">
-          <option value="jma_seamless,best_match">Погода: Авто / JMA</option>
-          <option value="ecmwf_ifs025">Погода: ECMWF (Европа)</option>
-          <option value="best_match">Погода: Глобальная</option>
-        </select>
-      </div>
-      <label>Напоминание каждые (минут)</label>
-      <input type="number" id="intervalInput" value="60" min="15" step="5">
-      <label>Время работы напоминаний</label>
-      <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-        <div style="flex: 1;"><input type="time" id="startTimeInput" value="08:00" style="margin-bottom: 0;"></div>
-        <div style="flex: 1;"><input type="time" id="endTimeInput" value="22:00" style="margin-bottom: 0;"></div>
-      </div>
-      <button class="btn-green" id="toggleRemindersBtn">▶ Включить напоминания</button>
-      <div class="status" id="status">Напоминания выключены</div>
-      <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
-        уведомление</button>
-      <div class="app-version">
-        <div class="app-version-line" id="appVersionLine">Версия v1.0.0 (05.12.2026)</div>
-        <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
-        <div class="app-version-status" id="appVersionStatus"></div>
+        <div class="weather-source-row">
+          <select id="weatherSourceSelect" class="weather-source-select" aria-label="Источник погоды">
+            <option value="jma_seamless,best_match">Погода: Авто / JMA</option>
+            <option value="ecmwf_ifs025">Погода: ECMWF (Европа)</option>
+            <option value="best_match">Погода: Глобальная</option>
+          </select>
+        </div>
+        <label>Напоминание каждые (минут)</label>
+        <input type="number" id="intervalInput" value="60" min="15" step="5">
+        <label>Время работы напоминаний</label>
+        <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+          <div style="flex: 1;"><input type="time" id="startTimeInput" value="08:00" style="margin-bottom: 0;"></div>
+          <div style="flex: 1;"><input type="time" id="endTimeInput" value="22:00" style="margin-bottom: 0;"></div>
+        </div>
+        <button class="btn-green" id="toggleRemindersBtn">▶ Включить напоминания</button>
+        <div class="status" id="status">Напоминания выключены</div>
+        <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
+          уведомление</button>
+        <div class="app-version">
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.1 (05.12.2026)</div>
+          <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
+          <div class="app-version-status" id="appVersionStatus"></div>
+        </div>
+        <div class="settings-account">
+          <div class="account-label">Аккаунт</div>
+          <div class="account-email" id="userEmail"></div>
+          <button type="button" class="logout-btn" id="logoutBtn">Выйти</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1997,7 +2112,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.0';
+    const APP_VERSION = '1.0.1';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
@@ -3952,6 +4067,37 @@
     initCalcModal();
     initCustomDrinkModal();
     initMyDrinksModal();
+    initSettingsModal();
+
+    // ===== Окно «Настройки»: открывается шестерёнкой в шапке =====
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      hideCitySuggest();
+      modal.style.display = 'flex';
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      hideCitySuggest();
+      modal.style.display = 'none';
+    }
+
+    function initSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (!modal) return;
+      const openBtn = document.getElementById('settingsBtn');
+      if (openBtn) openBtn.onclick = openSettingsModal;
+      const closeBtn = document.getElementById('settingsClose');
+      if (closeBtn) closeBtn.onclick = closeSettingsModal;
+      // Клик по фону закрывает окно, клик по содержимому — нет
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeSettingsModal(); });
+      // Esc закрывает окно настроек
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.style.display === 'flex') closeSettingsModal();
+      });
+    }
 
     const heatBannerBtn = document.getElementById('heatBannerBtn');
     if (heatBannerBtn) heatBannerBtn.onclick = () => setHeatMode(true);
@@ -4074,6 +4220,8 @@
         document.querySelector('.container').style.display = 'none';
         document.getElementById('loadingScreen').style.display = 'none';
         document.getElementById('userEmail').textContent = '';
+        // Настройки не должны оставаться открытыми после выхода из аккаунта
+        closeSettingsModal();
         if (unsubscribeSnapshot) {
           unsubscribeSnapshot();
           unsubscribeSnapshot = null;
