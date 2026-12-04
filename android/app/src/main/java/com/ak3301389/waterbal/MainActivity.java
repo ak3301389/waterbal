@@ -1,6 +1,10 @@
 package com.ak3301389.waterbal;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -15,6 +19,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
@@ -40,6 +46,8 @@ import java.util.Locale;
  *  - звук напоминаний играет без пользовательского жеста (WebView);
  *  - белые иконки в статус-баре;
  *  - запрос POST_NOTIFICATIONS на Android 13+;
+ *  - нативные системные уведомления AndroidNotifier.showNotification(title, body)
+ *    (канал waterbal_reminders) — их вызывают напоминания из index.html;
  *  - нативный апдейтер AndroidUpdater: качает .apk в кеш и открывает
  *    системный установщик через FileProvider (см. index.html).
  */
@@ -50,6 +58,9 @@ public class MainActivity extends BridgeActivity {
     private static final int REQUEST_INSTALL_PACKAGES = 4243;
     private static final String UPDATE_APK_NAME = "Waterbal-update.apk";
     private static final int MAX_REDIRECTS = 5;
+    private static final String NOTIFICATION_CHANNEL_ID = "waterbal_reminders";
+    private static final String NOTIFICATION_CHANNEL_NAME = "Напоминания о воде";
+    private static final int NOTIFICATION_ID = 3301;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private File pendingApk;
@@ -85,6 +96,8 @@ public class MainActivity extends BridgeActivity {
         settings.setDomStorageEnabled(true);
 
         webView.addJavascriptInterface(new AndroidUpdaterBridge(), "AndroidUpdater");
+        // window.AndroidNotifier.showNotification(title, body) — системные уведомления из index.html
+        webView.addJavascriptInterface(new AndroidNotifierBridge(), "AndroidNotifier");
     }
 
     // ===== POST_NOTIFICATIONS (Android 13+) =====
@@ -208,6 +221,87 @@ public class MainActivity extends BridgeActivity {
             startActivity(intent);
         } catch (Exception e) {
             emitError("Не удалось открыть ссылку: " + e.getMessage());
+        }
+    }
+
+    // ===== Системные уведомления (канал waterbal_reminders) =====
+    private void ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return;
+
+        NotificationChannel channel = new NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                NOTIFICATION_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Напоминания пить воду и тестовые уведомления");
+        channel.enableVibration(true);
+        manager.createNotificationChannel(channel);
+    }
+
+    private boolean canPostNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+: без POST_NOTIFICATIONS системное уведомление не покажется
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        return NotificationManagerCompat.from(this).areNotificationsEnabled();
+    }
+
+    /** Показывает системное уведомление. Вызывать можно из любого потока. */
+    void showSystemNotification(final String title, final String body) {
+        final String safeTitle = (title == null || title.trim().isEmpty())
+                ? "Водный баланс" : title.trim();
+        final String safeBody = body == null ? "" : body.trim();
+
+        runOnUiThread(() -> {
+            if (!canPostNotifications()) {
+                Log.w(TAG, "POST_NOTIFICATIONS не выдано — уведомление пропущено");
+                requestNotificationPermission();
+                return;
+            }
+
+            ensureNotificationChannel();
+
+            // Клик по уведомлению открывает приложение (MainActivity, launchMode=singleTask)
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int intentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                intentFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent contentIntent =
+                    PendingIntent.getActivity(this, NOTIFICATION_ID, openIntent, intentFlags);
+
+            NotificationCompat.Builder builder =
+                    new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+                            .setSmallIcon(R.mipmap.ic_launcher)
+                            .setContentTitle(safeTitle)
+                            .setContentText(safeBody)
+                            .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+                            .setPriority(NotificationCompat.PRIORITY_HIGH)
+                            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                            .setDefaults(NotificationCompat.DEFAULT_ALL)
+                            .setAutoCancel(true)
+                            .setContentIntent(contentIntent);
+
+            try {
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, builder.build());
+                Log.i(TAG, "Системное уведомление показано: " + safeTitle);
+            } catch (SecurityException e) {
+                Log.w(TAG, "Нет разрешения на показ уведомлений: " + e.getMessage());
+            }
+        });
+    }
+
+    // ===== JS-плагин window.AndroidNotifier =====
+    public class AndroidNotifierBridge {
+
+        @JavascriptInterface
+        public void showNotification(String title, String body) {
+            showSystemNotification(title, body);
         }
     }
 

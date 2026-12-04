@@ -6,7 +6,7 @@
  * плюс API для автообновления Windows-установщика.
  */
 
-const { app, BrowserWindow, Menu, shell, screen } = require('electron');
+const { app, BrowserWindow, Menu, Notification, shell, screen } = require('electron');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
@@ -19,9 +19,13 @@ const pkg = require('./package.json');
 const HOST = '127.0.0.1';
 const PORT = 45822;
 const ROOT_DIR = __dirname;
+const APP_USER_MODEL_ID = 'com.ak3301389.waterbal';
 const APP_TITLE = `Водный баланс • v${pkg.version} (${pkg.buildDate})`;
 const WINDOW_STATE_FILE = path.join(app.getPath('userData'), 'window-state.json');
 const DEFAULT_BOUNDS = { width: 520, height: 900 };
+
+// Windows-тосты работают только при заданном AppUserModelID, причём до готовности приложения
+if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -401,6 +405,55 @@ async function handleWinUpdateRequest(req, res) {
   startDownload(targetUrl, destPath);
 }
 
+/* ============================ Системные уведомления ============================ */
+
+// Клик по тосту: поднимаем и фокусируем главное окно (или поднимаем «из трея»/сворачивания)
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
+  mainWindow.setAlwaysOnTop(true);
+  mainWindow.focus();
+  mainWindow.setAlwaysOnTop(false);
+}
+
+async function handleNotifyRequest(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    sendJson(res, 400, { ok: false, error: error.message });
+    return;
+  }
+
+  if (!Notification.isSupported()) {
+    sendJson(res, 501, { ok: false, error: 'Системные уведомления недоступны' });
+    return;
+  }
+
+  const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'Водный баланс';
+  const text = typeof body.body === 'string' ? body.body.trim() : '';
+
+  try {
+    const notification = new Notification({
+      title,
+      body: text,
+      icon: path.join(__dirname, 'icon-512.png')
+    });
+    notification.on('click', () => focusMainWindow());
+    notification.show();
+  } catch (error) {
+    console.warn('Не удалось показать системное уведомление:', error.message);
+    sendJson(res, 500, { ok: false, error: error.message });
+    return;
+  }
+
+  sendJson(res, 200, { ok: true });
+}
+
 function handleRequest(req, res) {
   let parsedUrl;
   try {
@@ -419,6 +472,17 @@ function handleRequest(req, res) {
       return;
     }
     handleWinUpdateRequest(req, res).catch((error) => {
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message });
+    });
+    return;
+  }
+
+  if (pathname === '/api/notify') {
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { ok: false, error: 'Только POST' });
+      return;
+    }
+    handleNotifyRequest(req, res).catch((error) => {
       if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message });
     });
     return;
@@ -574,7 +638,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('com.ak3301389.waterbal');
+    app.setAppUserModelId(APP_USER_MODEL_ID);
     Menu.setApplicationMenu(null);
 
     try {
