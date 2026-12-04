@@ -1,0 +1,63 @@
+{
+  "name": "vodniy-balans",
+  "version": "1.0.0",
+  "buildDate": "05.12.2026",
+  "description": "Личный трекер водного баланса и напоминания пить воду",
+  "author": "ak3301389",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "make:icon": "node scripts/make-icon.js",
+    "sync:www": "node scripts/sync-www.js",
+    "android:copy": "npx cap copy android",
+    "build:apk": "node scripts/build-apk.js",
+    "release": "node scripts/release.js"
+  },
+  "build": {
+    "appId": "com.ak3301389.waterbal",
+    "productName": "VodniyBalans",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "vendor/**/*",
+      "icon-*.png",
+      "icon.ico",
+      "sound.mp3",
+      "manifest.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "VodniyBalans.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "pngjs": "^6.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  }
+}

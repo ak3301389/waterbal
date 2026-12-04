@@ -6,7 +6,12 @@ const ASSETS = [
     './manifest.json',
     './sound.mp3',
     './icon-192.png',
-    './icon-512.png'
+    './icon-512.png',
+    // Локальный Firebase SDK: приложение стартует офлайн, без CDN
+    './vendor/firebase-app.js',
+    './vendor/firebase-auth.js',
+    './vendor/firebase-firestore.js',
+    './vendor/google.svg'
 ];
 
 // Эти адреса не перехватываем, иначе ломается вход через Google / Firebase Auth
@@ -15,6 +20,12 @@ function isBypassed(request) {
     if (url.pathname.indexOf('/__/auth/') === 0 || url.pathname.indexOf('/__/firebase/') === 0) return true;
     const host = url.hostname;
     return host === 'accounts.google.com' || host === 'googleapis.com' || /\.googleapis\.com$/.test(host);
+}
+
+// Погода (Open-Meteo) не кэшируется никогда: иначе температура «залипает» на старом значении
+function isWeatherRequest(request) {
+    const host = new URL(request.url).hostname;
+    return /(^|\.)open-meteo\.com$/.test(host);
 }
 
 self.addEventListener('install', (e) => {
@@ -29,7 +40,10 @@ self.addEventListener('activate', (e) => {
     e.waitUntil(
         caches.keys().then(keys => Promise.all(
             keys.filter(k => k !== CACHE).map(k => caches.delete(k))
-        )).then(() => self.clients.claim())
+        )).then(() => caches.open(CACHE)).then(c => c.keys ? c.keys().then(reqs => Promise.all(
+            // Вычищаем ранее закэшированную погоду — источник «залипшей» температуры
+            reqs.filter(r => isWeatherRequest(r)).map(r => c.delete(r).catch(() => { }))
+        )) : null).then(() => self.clients.claim())
     );
 });
 
@@ -39,6 +53,9 @@ self.addEventListener('fetch', (e) => {
     // Ранний выход: не-GET и запросы авторизации не трогаем вообще
     if (req.method !== 'GET') return;
     if (isBypassed(req)) return;
+
+    // Ранний выход без respondWith: погода всегда идёт напрямую в сеть (никакого кэша)
+    if (isWeatherRequest(req)) return;
 
     // Навигация — network-first, офлайн-фолбэк на /index.html
     if (req.mode === 'navigate') {

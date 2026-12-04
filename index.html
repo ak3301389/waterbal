@@ -795,6 +795,34 @@
       transform: scale(0.96);
     }
 
+    /* Компактный переключатель источника/модели погоды рядом с полем города */
+    .weather-source-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .weather-source-select {
+      flex: 0 1 auto;
+      max-width: 100%;
+      margin-bottom: 0;
+      padding: 7px 10px;
+      border: 1px solid #d6eaf8;
+      border-radius: 8px;
+      background: #fff;
+      color: #2c3e50;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .weather-source-select:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+
     .city-badge {
       display: inline-flex;
       align-items: center;
@@ -1446,6 +1474,252 @@
       text-align: left;
       margin-bottom: 12px;
     }
+
+    /* ===== Нативная упаковка (Windows/Android): полосы прокрутки скрыты ===== */
+    html,
+    body {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    /* Android-оболочка: шапка уходит под системную строку состояния (safe-area) */
+    body.is-android .app-header {
+      padding-top: calc(env(safe-area-inset-top, 28px) + 12px);
+    }
+
+    /* ===== Вход по Email + пароль (без всплывающих окон) ===== */
+    .email-login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 320px;
+      margin-bottom: 14px;
+    }
+
+    .email-login-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: #fff;
+      color: #2c3e50;
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .email-login-input:focus {
+      border-color: #3498db;
+    }
+
+    .email-login-submit {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #2c3e50;
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .email-login-submit:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    .auth-divider {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-bottom: 10px;
+    }
+
+    /* ===== Блок «Версия и обновления» внизу настроек ===== */
+    .app-version {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed #ecf0f1;
+      text-align: center;
+    }
+
+    .app-version-line {
+      font-size: 12px;
+      color: #95a5a6;
+      margin-bottom: 8px;
+    }
+
+    .app-update-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #3498db;
+      border-radius: 10px;
+      background: #eaf4fd;
+      color: #2980b9;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .app-update-btn:active {
+      background: #d6ebfb;
+    }
+
+    .app-version-status {
+      font-size: 11px;
+      color: #7f8c8d;
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+
+    /* ===== Окно обновления ===== */
+    .update-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(38, 43, 64, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 12000;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .update-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    .update-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 18px 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+
+    .update-head-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .update-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .update-sub {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .update-body {
+      padding: 14px 18px 4px;
+      overflow: auto;
+    }
+
+    .update-notes-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #95a5a6;
+      margin-bottom: 6px;
+    }
+
+    .update-notes {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #3d4b54;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow: auto;
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .update-progress {
+      margin-bottom: 10px;
+    }
+
+    .update-progress-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #ecf0f1;
+      overflow: hidden;
+    }
+
+    .update-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3498db, #2ecc71);
+      transition: width 0.25s ease;
+    }
+
+    .update-progress-text {
+      font-size: 11px;
+      color: #7f8c8d;
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .update-actions {
+      display: flex;
+      gap: 10px;
+      padding: 12px 18px 18px;
+    }
+
+    .update-btn-later,
+    .update-btn-now {
+      flex: 1;
+      padding: 12px 10px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .update-btn-later {
+      background: #f2f4f6;
+      color: #7f8c8d;
+      border-color: #e4e8ea;
+    }
+
+    .update-btn-now {
+      background: linear-gradient(135deg, #3498db 0%, #2ecc71 100%);
+      color: #fff;
+    }
+
+    .update-btn-now:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
   </style>
 </head>
 
@@ -1462,16 +1736,25 @@
     style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: #667eea; z-index: 10000; justify-content: center; align-items: center; flex-direction: column; color: white; text-align: center; padding: 20px;">
     <h2>💧 Водный баланс</h2>
     <p style="margin-bottom: 20px;">Войдите, чтобы синхронизировать данные</p>
+    <form id="emailLoginForm" class="email-login-form" autocomplete="on">
+      <input type="email" id="emailInput" class="email-login-input" placeholder="Email" autocomplete="email"
+        inputmode="email" required>
+      <input type="password" id="passwordInput" class="email-login-input" placeholder="Пароль"
+        autocomplete="current-password" required>
+      <button type="submit" id="emailLoginBtn" class="email-login-submit">Войти</button>
+    </form>
+    <div class="auth-divider">или</div>
     <button id="googleLoginBtn"
       style="background: white; color: #333; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px;">
-      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18">
+      <img src="./vendor/google.svg" width="18" height="18" alt="Google">
       Войти через Google
     </button>
     <p id="authError" style="color: #ffcccc; margin-top: 15px; font-size: 14px;"></p>
   </div>
 
   <div class="container">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+    <div class="app-header"
+      style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
       <div>
         <h1 style="text-align: left; margin-bottom: 4px;">💧 Водный баланс</h1>
         <p class="subtitle" style="text-align: left;">Следите за своим водным балансом каждый день</p>
@@ -1502,6 +1785,13 @@
         </div>
         <button type="button" class="city-save" id="citySaveBtn">Сохранить</button>
       </div>
+      <div class="weather-source-row">
+        <select id="weatherSourceSelect" class="weather-source-select" aria-label="Источник погоды">
+          <option value="jma_seamless,best_match">Погода: Авто / JMA</option>
+          <option value="ecmwf_ifs025">Погода: ECMWF (Европа)</option>
+          <option value="best_match">Погода: Глобальная</option>
+        </select>
+      </div>
       <label>Напоминание каждые (минут)</label>
       <input type="number" id="intervalInput" value="60" min="15" step="5">
       <label>Время работы напоминаний</label>
@@ -1513,6 +1803,11 @@
       <div class="status" id="status">Напоминания выключены</div>
       <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
         уведомление</button>
+      <div class="app-version">
+        <div class="app-version-line" id="appVersionLine">Версия v1.0.0 (05.12.2026)</div>
+        <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
+        <div class="app-version-status" id="appVersionStatus"></div>
+      </div>
     </div>
   </div>
 
@@ -1690,12 +1985,28 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
-    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+    // Firebase SDK лежит локально в ./vendor/ — приложение стартует офлайн, без CDN
+    import { initializeApp } from './vendor/firebase-app.js';
+    import {
+      getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup,
+      signInWithEmailAndPassword, signOut
+    } from './vendor/firebase-auth.js';
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
       doc, setDoc, onSnapshot, increment, arrayUnion, arrayRemove
-    } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+    } from './vendor/firebase-firestore.js';
+
+    // ===== Версия приложения и подготовка к обновлениям =====
+    const APP_VERSION = '1.0.0';
+    const APP_BUILD_DATE = '05.12.2026';
+    const GITHUB_REPO = 'ak3301389/waterbal';
+    const CACHED_STATE_KEY = 'waterbal_cached_state';
+
+    // ===== Нативный вид (Capacitor): safe-area для верхней шапки =====
+    const IS_NATIVE_PLATFORM = !!(window.Capacitor
+      && typeof window.Capacitor.isNativePlatform === 'function'
+      && window.Capacitor.isNativePlatform());
+    if (IS_NATIVE_PLATFORM) document.body.classList.add('is-android');
 
     // Service Worker регистрируем сразу на старте страницы, вне проверки авторизации
     registerSW();
@@ -1746,6 +2057,7 @@
       settings: {
         interval: 60, startTime: '08:00', endTime: '22:00', remindersEnabled: false,
         heatMode: false, city: '', cityLabel: '', cityLat: null, cityLon: null,
+        weatherSource: 'jma_seamless,best_match',
         calcProfile: { gender: 'm', age: 30, weight: 70, activity: 'medium', climate: 'normal' },
         customDrinks: []
       },
@@ -1761,6 +2073,74 @@
     let initialProfileRequested = false;
     // Профиль, которому только что добавили воду — после отрисовки покажем всплеск
     let splashProfile = null;
+    // Последний показанный бейдж погоды — кэшируем вместе со снимком состояния
+    let lastBadge = { text: '', type: '' };
+
+    // ===== Мгновенный старт: снимок состояния в localStorage =====
+    function saveCachedState() {
+      try {
+        localStorage.setItem(CACHED_STATE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          state: state,
+          badge: lastBadge
+        }));
+      } catch (e) {
+        // Приватный режим или переполнение квоты — приложение работает и без кэша
+        console.warn('Не удалось сохранить локальный кэш:', e);
+      }
+    }
+
+    function clearCachedState() {
+      try { localStorage.removeItem(CACHED_STATE_KEY); } catch (e) { }
+    }
+
+    function readCachedState() {
+      try {
+        const raw = localStorage.getItem(CACHED_STATE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const cached = parsed && parsed.state ? parsed.state : null;
+        if (!cached || !cached.profiles) return null;
+        return { state: cached, badge: parsed.badge || { text: '', type: '' } };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Мгновенная отрисовка из снимка (стакан, вода, настройки, погода) до ответа Firebase
+    function restoreCachedState() {
+      const cached = readCachedState();
+      if (!cached) return false;
+      state = cached.state;
+      normalizeState();
+
+      // Смена суток по локальной дате: показываем счётчик именно за сегодня
+      const today = getTodayKey();
+      if (state.lastUpdate !== today) {
+        Object.keys(state.profiles).forEach(name => {
+          const cp = state.profiles[name] || {};
+          const savedToday = cp.history && typeof cp.history[today] === 'number' ? cp.history[today] : 0;
+          cp.drunk = savedToday;
+          if (!cp.history) cp.history = {};
+          cp.history[today] = savedToday;
+          if (!cp.timeline) cp.timeline = {};
+          if (!cp.timeline[today]) cp.timeline[today] = [];
+          state.profiles[name] = cp;
+        });
+        state.lastUpdate = today;
+      }
+      todayData = { date: today };
+
+      applySettingsToInputs();
+      // Погода из снимка: бейдж с температурой виден сразу, без запроса к сети
+      if (cached.badge && cached.badge.text) setCityBadge(cached.badge.text, cached.badge.type);
+      updateUI();
+      saveCachedState();
+
+      document.getElementById('loadingScreen').style.display = 'none';
+      document.querySelector('.container').style.display = 'block';
+      return true;
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyBh4Govgd_0rbBHoAmJICpaCsN5EGETkGk",
@@ -1915,6 +2295,8 @@
     }
 
     function saveSettings() {
+      // Настройки меняются без перерисовки — сразу обновляем локальный снимок
+      saveCachedState();
       return saveDoc({ settings: state.settings }, true);
     }
 
@@ -1965,8 +2347,21 @@
 
     // Погода: кэш на 10 минут, чтобы снапшоты Firestore не дёргали API лишний раз
     const WEATHER_TTL = 10 * 60 * 1000;
+    const WEATHER_VISIBLE_TTL = 15 * 60 * 1000;
     const weatherCache = { city: '', at: 0, data: null };
+    // Источник/модель погоды Open-Meteo: значение уходит в параметр &models=... Forecast API
+    const WEATHER_SOURCES = ['jma_seamless,best_match', 'ecmwf_ifs025', 'best_match'];
+    const DEFAULT_WEATHER_SOURCE = 'jma_seamless,best_match';
     let cityBadgeRequest = 0;
+    let lastAppliedCityKey = '';
+    let lastAppliedWeatherSource = '';
+    let weatherBootstrapped = false;
+
+    // Текущая модель из настроек; неизвестное значение (старые документы) — авто/JMA
+    function currentWeatherSource() {
+      const value = String((state.settings && state.settings.weatherSource) || '').trim();
+      return WEATHER_SOURCES.indexOf(value) === -1 ? DEFAULT_WEATHER_SOURCE : value;
+    }
 
     // Актуальная температура по городу: сначала координаты из настроек, иначе геокодинг
     async function fetchWeatherForCity(city, lat, lon, force) {
@@ -1979,7 +2374,7 @@
       let longitude = toCoordValue(lon);
       let placeName = city;
       if (latitude === null || longitude === null) {
-        const geoRes = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(city));
+        const geoRes = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(city), { cache: 'no-store' });
         if (!geoRes.ok) throw new Error('geocoding failed');
         const geo = await geoRes.json();
         const place = geo && Array.isArray(geo.results) ? geo.results[0] : null;
@@ -1988,21 +2383,88 @@
         longitude = place.longitude;
         placeName = place.name || city;
       }
-      const forecastRes = await fetch('https://api.open-meteo.com/v1/forecast?current=temperature_2m&timezone=auto&latitude=' + latitude + '&longitude=' + longitude);
+      // cache: 'no-store' — всегда живой запрос к серверу, без HTTP-кэша и без Service Worker
+      // models=<weatherSource> — модель из настроек: jma_seamless,best_match (Авто/JMA), ecmwf_ifs025 (Европа), best_match (Глобальная)
+      const forecastRes = await fetch('https://api.open-meteo.com/v1/forecast?current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto&models=' + currentWeatherSource() + '&latitude=' + latitude + '&longitude=' + longitude, { cache: 'no-store' });
       if (!forecastRes.ok) throw new Error('forecast failed');
       const forecast = await forecastRes.json();
-      const temp = Number(forecast && forecast.current && forecast.current.temperature_2m);
+      const current = (forecast && forecast.current) || {};
+      const temp = Number(current.temperature_2m);
       if (!Number.isFinite(temp)) return null;
-      const data = { name: placeName, temp };
+      // Осадки, влажность и ветер из того же ответа (ветер приходит в км/ч — переводим в м/с)
+      const humidity = toFiniteNumberOrNull(current.relative_humidity_2m);
+      const weatherCode = toFiniteNumberOrNull(current.weather_code);
+      const windKmh = toFiniteNumberOrNull(current.wind_speed_10m);
+      const data = {
+        name: placeName,
+        temp,
+        humidity: humidity === null ? null : Math.round(humidity),
+        weatherCode,
+        windMs: windKmh === null ? null : Math.round(windKmh / 3.6)
+      };
       weatherCache.city = key;
       weatherCache.at = Date.now();
       weatherCache.data = data;
       return data;
     }
 
+    // Температура для бейджа: ровное значение — целым числом, с дробью — один знак после запятой («-8.8»)
+    function formatTempForBadge(temp) {
+      const value = Number(temp);
+      if (!Number.isFinite(value)) return '';
+      const rounded = Math.round(value * 10) / 10;
+      if (Object.is(rounded, -0)) return '0';
+      const absText = Math.abs(rounded).toFixed(Number.isInteger(rounded) ? 0 : 1);
+      return (rounded > 0 ? '+' : rounded < 0 ? '-' : '') + absText;
+    }
+
+    // Число или null: отсутствующие поля ответа Open-Meteo не должны превращаться в 0
+    function toFiniteNumberOrNull(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const num = Number(value);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    // Компактная расшифровка WMO weather_code: состояние неба и осадки
+    function weatherCodeText(code) {
+      const value = toFiniteNumberOrNull(code);
+      if (value === null) return '';
+      if (value === 0) return '☀️ ясно';
+      if (value === 1 || value === 2 || value === 3) return '⛅ облачно';
+      if (value === 45 || value === 48) return '🌫 туман';
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].indexOf(value) !== -1) return '🌧 дождь';
+      if ([71, 73, 75, 77, 85, 86].indexOf(value) !== -1) return '🌨 снег';
+      if ([95, 96, 99].indexOf(value) !== -1) return '⛈ гроза';
+      return '🌤 переменная облачность';
+    }
+
+    // Компактная строка бейджа: «📍 Москва: ⛅ облачно +18°C · 💧65% · 💨4 м/с ✔»
+    // Отсутствующие поля аккуратно пропускаются
+    function formatWeatherBadge(data) {
+      if (!data) return '';
+      const city = String(data.name || '').trim();
+      const mainParts = [];
+      const weatherText = weatherCodeText(data.weatherCode);
+      if (weatherText) mainParts.push(weatherText);
+      const tempStr = formatTempForBadge(data.temp);
+      if (tempStr) mainParts.push(`${tempStr}°C`);
+      const extraParts = [];
+      const humidity = toFiniteNumberOrNull(data.humidity);
+      if (humidity !== null) extraParts.push(`💧${Math.round(humidity)}%`);
+      const windMs = toFiniteNumberOrNull(data.windMs);
+      if (windMs !== null) extraParts.push(`💨${Math.round(windMs)} м/с`);
+      const bodyParts = [];
+      if (mainParts.length) bodyParts.push(mainParts.join(' '));
+      if (extraParts.length) bodyParts.push(extraParts.join(' · '));
+      if (!bodyParts.length) return '';
+      return `${city ? '📍 ' + city + ':' : '📍'} ${bodyParts.join(' · ')} ✔`;
+    }
+
     function setCityBadge(text, type) {
       const badge = document.getElementById('cityBadge');
       if (!badge) return;
+      // Запоминаем бейдж, чтобы при следующем запуске показать погоду мгновенно
+      lastBadge = { text: text || '', type: type || '' };
       badge.style.display = text ? 'inline-flex' : 'none';
       badge.className = 'city-badge clickable' + (type ? ' ' + type : '');
       badge.textContent = text || '';
@@ -2035,7 +2497,7 @@
       liveClockTimer = setInterval(renderLiveClock, 1000);
     }
 
-    // Компактный бейдж «📍 Москва: +18°C ✔» рядом с полем города
+    // Компактный бейдж «📍 Москва: ⛅ облачно +18°C · 💧65% · 💨4 м/с ✔» рядом с полем города
     async function updateCityBadge(force = false) {
       const settings = state.settings || {};
       const city = String(settings.city || '').trim();
@@ -2045,9 +2507,11 @@
       }
       const key = city.toLowerCase();
       if (!force && weatherCache.data && weatherCache.city === key && Date.now() - weatherCache.at < WEATHER_TTL) {
-        const cachedTemp = Math.round(weatherCache.data.temp);
-        setCityBadge(`📍 ${weatherCache.data.name}: ${cachedTemp > 0 ? '+' : ''}${cachedTemp}°C ✔`, 'ok');
-        return;
+        const cachedText = formatWeatherBadge(weatherCache.data);
+        if (cachedText) {
+          setCityBadge(cachedText, 'ok');
+          return;
+        }
       }
       const token = ++cityBadgeRequest;
       setCityBadge('⏳ Проверяем погоду…', 'loading');
@@ -2058,8 +2522,8 @@
           setCityBadge('Город не найден', 'missing');
           return;
         }
-        const temp = Math.round(data.temp);
-        setCityBadge(`📍 ${data.name}: ${temp > 0 ? '+' : ''}${temp}°C ✔`, 'ok');
+        const badgeText = formatWeatherBadge(data);
+        setCityBadge(badgeText, 'ok');
       } catch (e) {
         if (token !== cityBadgeRequest) return;
         setCityBadge('Погода недоступна', 'missing');
@@ -2120,7 +2584,7 @@
         return;
       }
       try {
-        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ru&format=json&name=' + encodeURIComponent(term));
+        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ru&format=json&name=' + encodeURIComponent(term), { cache: 'no-store' });
         if (!res.ok) {
           hideCitySuggest();
           return;
@@ -2168,6 +2632,9 @@
       weatherChecked = false;
       weatherCache.city = '';
       weatherCache.data = null;
+      // Город только что выбран вручную: свежий запрос уже идёт ниже, повторно его не форсируем
+      lastAppliedCityKey = String(name || '').trim().toLowerCase();
+      weatherBootstrapped = true;
       await saveSettings();
       await updateCityBadge(true);
       checkWeatherHeat();
@@ -2183,6 +2650,7 @@
         state.settings = { ...state.settings, city: '', cityLabel: '', cityLat: null, cityLon: null };
         weatherCache.city = '';
         weatherCache.data = null;
+        lastAppliedCityKey = '';
         setCityBadge('', '');
         await saveSettings();
         return;
@@ -2192,7 +2660,7 @@
       setCityBadge('⏳ Проверяем город…', 'loading');
       let place = null;
       try {
-        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(term));
+        const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(term), { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           place = data && Array.isArray(data.results) ? data.results[0] : null;
@@ -2495,6 +2963,9 @@
           openCalcModal(btn.dataset.name);
         };
       });
+
+      // Любое изменение состояния сразу уходит в localStorage — для мгновенного старта
+      saveCachedState();
     }
 
     // ===== Калькулятор нормы: параметры живут в settings.calcProfile =====
@@ -3348,6 +3819,11 @@
       startLiveClock();
       if (todayData.date !== getTodayKey()) reloadToday();
       if (state.settings && state.settings.remindersEnabled) checkAndNotify();
+      // Вернулись во вкладку надолго — берём реальную температуру с сервера, а не старое значение
+      const cityForWeather = String((state.settings && state.settings.city) || '').trim();
+      if (cityForWeather && Date.now() - (weatherCache.at || 0) > WEATHER_VISIBLE_TTL) {
+        updateCityBadge(true);
+      }
     });
 
     function normalizeState() {
@@ -3363,6 +3839,8 @@
       state.settings.cityLabel = String(state.settings.cityLabel || '').trim() || state.settings.city;
       state.settings.cityLat = toCoordValue(state.settings.cityLat);
       state.settings.cityLon = toCoordValue(state.settings.cityLon);
+      // Источник/модель погоды: только известные значения, иначе авто/JMA
+      state.settings.weatherSource = currentWeatherSource();
       // Параметры калькулятора нормы переживают перезагрузку и живут в облаке
       state.settings.calcProfile = normalizeCalcProfile(state.settings.calcProfile);
       // Последние 10 своих напитков тоже храним в настройках
@@ -3392,7 +3870,27 @@
       if (cityInput && document.activeElement !== cityInput) {
         cityInput.value = state.settings.cityLabel || state.settings.city || '';
       }
-      updateCityBadge();
+      // Переключатель источника погоды восстановлен из Firestore
+      const sourceSelect = document.getElementById('weatherSourceSelect');
+      if (sourceSelect) sourceSelect.value = currentWeatherSource();
+      // Город мог прийти из Firestore (в т.ч. с другого устройства) — старое значение температуры не показываем
+      const cityKey = String(state.settings.city || '').trim().toLowerCase();
+      const cityChanged = cityKey !== lastAppliedCityKey;
+      const sourceValue = currentWeatherSource();
+      const sourceChanged = sourceValue !== lastAppliedWeatherSource;
+      if (cityChanged) lastAppliedCityKey = cityKey;
+      if (sourceChanged) lastAppliedWeatherSource = sourceValue;
+      if (cityChanged || sourceChanged) {
+        weatherCache.city = '';
+        weatherCache.at = 0;
+        weatherCache.data = null;
+        weatherChecked = false;
+        hideHeatBanner();
+      }
+      // Первая загрузка настроек после открытия страницы — сразу свежая температура с сервера
+      const needFreshWeather = cityChanged || sourceChanged || !weatherBootstrapped;
+      if (cityKey) weatherBootstrapped = true;
+      updateCityBadge(needFreshWeather);
       updateReminderUI(!!state.settings.remindersEnabled, state.settings.interval || 60);
     }
 
@@ -3410,6 +3908,25 @@
     const heatToggleEl = document.getElementById('heatToggle');
     if (heatToggleEl) {
       heatToggleEl.addEventListener('change', () => setHeatMode(heatToggleEl.checked));
+    }
+
+    const weatherSourceSelectEl = document.getElementById('weatherSourceSelect');
+    if (weatherSourceSelectEl) {
+      // Смена модели погоды: пишем в settings.weatherSource, сбрасываем кэш и сразу обновляем бейдж
+      weatherSourceSelectEl.addEventListener('change', async () => {
+        const value = WEATHER_SOURCES.indexOf(weatherSourceSelectEl.value) === -1
+          ? DEFAULT_WEATHER_SOURCE
+          : weatherSourceSelectEl.value;
+        weatherSourceSelectEl.value = value;
+        state.settings = { ...state.settings, weatherSource: value };
+        lastAppliedWeatherSource = value;
+        weatherCache.city = '';
+        weatherCache.at = 0;
+        weatherCache.data = null;
+        weatherChecked = false;
+        await saveSettings();
+        await updateCityBadge(true);
+      });
     }
 
     const cityInputEl = document.getElementById('cityInput');
@@ -3544,6 +4061,9 @@
       });
     }
 
+    // Мгновенный старт: показываем снимок из localStorage, не дожидаясь ответа Firebase
+    restoreCachedState();
+
     onAuthStateChanged(auth, user => {
       if (user) {
         document.getElementById('authScreen').style.display = 'none';
@@ -3567,16 +4087,400 @@
 
     // Обработчик кнопки выхода
     document.getElementById('logoutBtn').onclick = () => {
-      if (confirm('Выйти из аккаунта?')) signOut(auth);
+      if (!confirm('Выйти из аккаунта?')) return;
+      // Снимок в localStorage принадлежал аккаунту — не показываем его следующему пользователю
+      clearCachedState();
+      signOut(auth);
     };
+
+    // Понятное сообщение об ошибке входа вместо технического текста Firebase
+    function authErrorMessage(error) {
+      const code = (error && error.code) || '';
+      switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+          return 'Неверный пароль или email. Проверьте данные и попробуйте снова.';
+        case 'auth/user-not-found':
+          return 'Пользователь с таким email не найден.';
+        case 'auth/invalid-email':
+          return 'Некорректный email.';
+        case 'auth/too-many-requests':
+          return 'Слишком много попыток входа. Попробуйте позже.';
+        case 'auth/network-request-failed':
+          return 'Нет соединения с интернетом. Проверьте сеть.';
+        case 'auth/operation-not-allowed':
+          return 'Вход по email и паролю отключён в настройках Firebase.';
+        default:
+          return (error && error.message) ? error.message : 'Не удалось войти. Попробуйте ещё раз.';
+      }
+    }
+
+    // Вход по Email + пароль — без всплывающих окон (важно для Windows/Android-оболочки)
+    const emailLoginForm = document.getElementById('emailLoginForm');
+    if (emailLoginForm) {
+      emailLoginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const emailInput = document.getElementById('emailInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const submitBtn = document.getElementById('emailLoginBtn');
+        const errorEl = document.getElementById('authError');
+        const email = String((emailInput && emailInput.value) || '').trim();
+        const password = String((passwordInput && passwordInput.value) || '');
+        if (errorEl) errorEl.textContent = '';
+        if (!email || !password) {
+          if (errorEl) errorEl.textContent = 'Введите email и пароль.';
+          return;
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Вход...';
+        }
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          if (passwordInput) passwordInput.value = '';
+        } catch (error) {
+          console.error('Ошибка входа по email:', error);
+          if (errorEl) errorEl.textContent = authErrorMessage(error);
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Войти';
+          }
+        }
+      });
+    }
 
     document.getElementById('googleLoginBtn').onclick = () => {
       const provider = new GoogleAuthProvider();
       signInWithPopup(auth, provider).catch(error => {
-        document.getElementById('authError').textContent = error.message;
+        document.getElementById('authError').textContent = authErrorMessage(error);
         console.error('Ошибка входа:', error);
       });
     };
+
+    // ===== Блок «Версия и обновления» =====
+    const IS_ELECTRON = /electron/i.test(navigator.userAgent || '');
+    const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
+    const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+
+    function compareVersions(a, b) {
+      const toParts = (value) => String(value || '')
+        .replace(/^v/i, '')
+        .trim()
+        .split(/[.\-+]/)
+        .map((part) => parseInt(part, 10) || 0);
+      const left = toParts(a);
+      const right = toParts(b);
+      const length = Math.max(left.length, right.length);
+      for (let i = 0; i < length; i++) {
+        const l = left[i] || 0;
+        const r = right[i] || 0;
+        if (l > r) return 1;
+        if (l < r) return -1;
+      }
+      return 0;
+    }
+
+    function setUpdateStatus(text) {
+      const status = document.getElementById('appVersionStatus');
+      if (status) status.textContent = text || '';
+    }
+
+    function pickInstallerAsset(release) {
+      const assets = Array.isArray(release && release.assets) ? release.assets : [];
+      return assets.find((asset) => /\.exe$/i.test(asset.name || '') && /vodniy/i.test(asset.name || ''))
+        || assets.find((asset) => /\.exe$/i.test(asset.name || ''))
+        || null;
+    }
+
+    function pickApkAsset(release) {
+      const assets = Array.isArray(release && release.assets) ? release.assets : [];
+      return assets.find((asset) => /\.apk$/i.test(asset.name || '')) || null;
+    }
+
+    // Окно обновления создаётся лениво, чтобы не раздувать разметку
+    let updateModalEls = null;
+
+    function ensureUpdateModal() {
+      if (updateModalEls) return updateModalEls;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'update-overlay';
+      overlay.id = 'updateOverlay';
+      overlay.innerHTML = [
+        '<div class="update-card" role="dialog" aria-modal="true" aria-labelledby="updateTitleEl">',
+        '  <div class="update-head">',
+        '    <div class="update-head-icon">🚀</div>',
+        '    <div>',
+        '      <div class="update-title" id="updateTitleEl">Доступно обновление</div>',
+        '      <div class="update-sub" id="updateSubtitle"></div>',
+        '    </div>',
+        '  </div>',
+        '  <div class="update-body">',
+        '    <div class="update-notes-label">Что нового</div>',
+        '    <div class="update-notes" id="updateNotes"></div>',
+        '    <div class="update-progress" id="updateProgress" style="display: none;">',
+        '      <div class="update-progress-bar"><div class="update-progress-fill" id="updateProgressFill"></div></div>',
+        '      <div class="update-progress-text" id="updateProgressText">0%</div>',
+        '    </div>',
+        '  </div>',
+        '  <div class="update-actions">',
+        '    <button type="button" class="update-btn-later" id="updateLaterBtn">Позже</button>',
+        '    <button type="button" class="update-btn-now" id="updateNowBtn">Обновить сейчас</button>',
+        '  </div>',
+        '</div>'
+      ].join('');
+
+      document.body.appendChild(overlay);
+
+      updateModalEls = {
+        overlay,
+        subtitle: overlay.querySelector('#updateSubtitle'),
+        notes: overlay.querySelector('#updateNotes'),
+        progress: overlay.querySelector('#updateProgress'),
+        fill: overlay.querySelector('#updateProgressFill'),
+        progressText: overlay.querySelector('#updateProgressText'),
+        laterBtn: overlay.querySelector('#updateLaterBtn'),
+        nowBtn: overlay.querySelector('#updateNowBtn')
+      };
+
+      updateModalEls.laterBtn.addEventListener('click', hideUpdateModal);
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) hideUpdateModal();
+      });
+
+      return updateModalEls;
+    }
+
+    function hideUpdateModal() {
+      if (updateModalEls) updateModalEls.overlay.style.display = 'none';
+    }
+
+    function showUpdateModal(release, latestVersion) {
+      const els = ensureUpdateModal();
+      els.subtitle.textContent = `v${APP_VERSION} → v${latestVersion}`;
+      els.notes.textContent = String(release.body || '').trim().slice(0, 4000) || 'Список изменений не указан.';
+      els.progress.style.display = 'none';
+      els.fill.style.width = '0%';
+      els.progressText.textContent = '0%';
+      els.nowBtn.disabled = false;
+      els.nowBtn.textContent = 'Обновить сейчас';
+      els.nowBtn.onclick = () => startUpdate(release, els);
+      els.overlay.style.display = 'flex';
+    }
+
+    // ===== Мост нативного обновления Android (MainActivity → JS) =====
+    // Java-плагин AndroidUpdater вызывает эти функции из фонового потока загрузки
+    window.onAndroidUpdateProgress = function (percent) {
+      const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+      const els = updateModalEls;
+
+      if (els) {
+        els.progress.style.display = 'block';
+        els.fill.style.width = value + '%';
+        els.progressText.textContent = value >= 100
+          ? 'Готово — открываем установщик…'
+          : `Скачиваем: ${value}%`;
+        els.nowBtn.disabled = value < 100;
+        els.nowBtn.textContent = value >= 100 ? 'Устанавливаем…' : 'Загрузка…';
+      }
+
+      setUpdateStatus(value >= 100
+        ? 'Открываем установщик обновления…'
+        : `Скачиваем обновление: ${value}%`);
+    };
+
+    window.onAndroidUpdateError = function (message) {
+      const text = String(message || 'неизвестная ошибка');
+      const els = updateModalEls;
+
+      if (els) {
+        els.progress.style.display = 'none';
+        els.nowBtn.disabled = false;
+        els.nowBtn.textContent = 'Повторить';
+      }
+
+      setUpdateStatus('Не удалось скачать обновление: ' + text);
+      showBanner('Ошибка обновления: ' + text, 'error');
+    };
+
+    function trackWinUpdateProgress(els) {
+      const timer = setInterval(async () => {
+        try {
+          const response = await fetch('/api/win-update-status', { cache: 'no-store' });
+          const state = await response.json();
+          const percent = Number(state.percent) || 0;
+          els.fill.style.width = Math.min(100, percent) + '%';
+
+          if (state.status === 'downloading') {
+            const sizeInfo = state.total
+              ? ` (${(state.received / 1048576).toFixed(1)} / ${(state.total / 1048576).toFixed(1)} МБ)`
+              : '';
+            els.progressText.textContent = `Скачиваем: ${percent}%${sizeInfo}`;
+            els.nowBtn.textContent = 'Загрузка…';
+            return;
+          }
+
+          if (state.status === 'done') {
+            clearInterval(timer);
+            els.fill.style.width = '100%';
+            els.progressText.textContent = 'Готово — запускаем установщик…';
+            els.nowBtn.textContent = 'Устанавливаем…';
+            setUpdateStatus('Установщик запущен. Приложение закроется и обновится.');
+            return;
+          }
+
+          if (state.status === 'error') {
+            clearInterval(timer);
+            els.progress.style.display = 'none';
+            els.nowBtn.disabled = false;
+            els.nowBtn.textContent = 'Повторить';
+            showBanner('Ошибка обновления: ' + (state.error || 'неизвестная'), 'error');
+          }
+        } catch (e) {
+          clearInterval(timer);
+          els.nowBtn.disabled = false;
+          els.nowBtn.textContent = 'Повторить';
+          showBanner('Не удалось получить статус загрузки.', 'error');
+        }
+      }, 700);
+
+      // Страховка: не опрашиваем сервер дольше 10 минут
+      setTimeout(() => clearInterval(timer), 10 * 60 * 1000);
+    }
+
+    async function startUpdate(release, els) {
+      const installerAsset = pickInstallerAsset(release);
+
+      // Windows / Electron: качаем .exe через локальный сервер и запускаем установщик
+      if (IS_ELECTRON) {
+        if (!installerAsset) {
+          showBanner('В релизе нет .exe — открываю страницу загрузки.', 'info');
+          window.open(RELEASES_PAGE, '_blank');
+          return;
+        }
+
+        els.nowBtn.disabled = true;
+        els.nowBtn.textContent = 'Загрузка…';
+        els.progress.style.display = 'block';
+        els.fill.style.width = '0%';
+        els.progressText.textContent = 'Скачиваем: 0%';
+        setUpdateStatus('Скачиваем обновление…');
+
+        try {
+          const response = await fetch('/api/win-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: installerAsset.browser_download_url })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || data.ok === false) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+          }
+          trackWinUpdateProgress(els);
+        } catch (e) {
+          els.nowBtn.disabled = false;
+          els.nowBtn.textContent = 'Повторить';
+          els.progress.style.display = 'none';
+          setUpdateStatus('Не удалось скачать обновление.');
+          showBanner('Не удалось скачать обновление: ' + (e.message || e), 'error');
+        }
+        return;
+      }
+
+      // Android (нативная оболочка) или обычный браузер
+      const apkAsset = pickApkAsset(release);
+      const apkUrl = (apkAsset && apkAsset.browser_download_url) || '';
+      const downloadUrl = apkUrl || RELEASES_PAGE;
+      const nativeUpdater = window.AndroidUpdater;
+
+      // В релизе есть .apk и доступен нативный мост — качаем и ставим из приложения
+      if (nativeUpdater && apkUrl && typeof nativeUpdater.downloadAndInstall === 'function') {
+        els.nowBtn.disabled = true;
+        els.nowBtn.textContent = 'Загрузка…';
+        els.progress.style.display = 'block';
+        els.fill.style.width = '0%';
+        els.progressText.textContent = 'Скачиваем: 0%';
+        setUpdateStatus('Скачиваем обновление…');
+
+        try {
+          nativeUpdater.downloadAndInstall(apkUrl);
+        } catch (e) {
+          console.error('AndroidUpdater недоступен:', e);
+          els.nowBtn.disabled = false;
+          els.nowBtn.textContent = 'Повторить';
+          els.progress.style.display = 'none';
+          setUpdateStatus('Не удалось запустить загрузку обновления.');
+          window.open(downloadUrl, '_blank');
+          hideUpdateModal();
+        }
+
+        // Окно не закрываем: в нём виден прогресс из window.onAndroidUpdateProgress
+        return;
+      }
+
+      // Старый API моста (или нет .apk в релизе) — просто открываем ссылку
+      if (nativeUpdater) {
+        try {
+          if (typeof nativeUpdater.openUpdate === 'function') {
+            nativeUpdater.openUpdate(downloadUrl);
+          } else if (typeof nativeUpdater.installApk === 'function') {
+            nativeUpdater.installApk(downloadUrl);
+          } else {
+            window.open(downloadUrl, '_blank');
+          }
+        } catch (e) {
+          console.error('AndroidUpdater недоступен:', e);
+          window.open(downloadUrl, '_blank');
+        }
+        hideUpdateModal();
+        return;
+      }
+
+      window.open(downloadUrl, '_blank');
+      hideUpdateModal();
+    }
+
+    window.checkAppUpdates = async function (silent = false) {
+      try {
+        setUpdateStatus('Проверяем обновления…');
+        const response = await fetch(LATEST_RELEASE_API, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!response.ok) throw new Error(`GitHub API ${response.status}`);
+
+        const release = await response.json();
+        const latestVersion = String((release && release.tag_name) || '').replace(/^v/i, '').trim();
+        if (!latestVersion) throw new Error('Не удалось определить версию релиза');
+
+        if (compareVersions(latestVersion, APP_VERSION) > 0) {
+          setUpdateStatus(`Доступна новая версия v${latestVersion} (у вас v${APP_VERSION}).`);
+          showUpdateModal(release, latestVersion);
+          return true;
+        }
+
+        setUpdateStatus(`У вас установлена последняя версия v${APP_VERSION}.`);
+        if (!silent) showBanner(`У вас установлена последняя версия v${APP_VERSION}`, 'info');
+        return false;
+      } catch (e) {
+        console.error('Ошибка проверки обновлений:', e);
+        setUpdateStatus('Не удалось проверить обновления. Проверьте интернет.');
+        if (!silent) showBanner('Не удалось проверить обновления: ' + (e.message || e), 'error');
+        return null;
+      }
+    };
+
+    (function initVersionBlock() {
+      const line = document.getElementById('appVersionLine');
+      if (line) line.textContent = `Версия v${APP_VERSION} (${APP_BUILD_DATE})`;
+      const btn = document.getElementById('checkUpdatesBtn');
+      if (btn) btn.addEventListener('click', () => window.checkAppUpdates(false));
+      // Автопроверка обновлений через 4 секунды после старта приложения
+      setTimeout(() => {
+        window.checkAppUpdates(true);
+      }, 4000);
+    })();
 
     // Проверка смены суток раз в минуту
     setInterval(() => {
