@@ -9,10 +9,10 @@
  *      (флаг --current оставляет текущую версию — для первого релиза);
  *   3) APP_VERSION / APP_BUILD_DATE и строка версии в Настройках в index.html;
  *   4) versionCode (+1) и versionName в android/app/build.gradle;
- *   5) npm run build:apk                        → dist/VodniyBalans.apk;
+ *   5) npm run build:apk                        → dist/Waterbal.apk;
  *   6) npx electron-builder --win --config.directories.output=<tmp>
  *      (сборка во временную папку: запущенное приложение не блокирует dist/)
- *      → копия в dist/VodniyBalans.exe;
+ *      → копия в dist/Waterbal.exe;
  *   7) git add -A, git commit -m "Release vX.Y.Z", git push;
  *   8) gh release create vX.Y.Z с .exe и .apk.
  *
@@ -31,8 +31,8 @@ const PKG_FILE = path.join(ROOT, 'package.json');
 const INDEX_FILE = path.join(ROOT, 'index.html');
 const GRADLE_FILE = path.join(ROOT, 'android', 'app', 'build.gradle');
 const DIST_DIR = path.join(ROOT, 'dist');
-const EXE_NAME = 'VodniyBalans.exe';
-const APK_NAME = 'VodniyBalans.apk';
+const EXE_NAME = 'Waterbal.exe';
+const APK_NAME = 'Waterbal.apk';
 const EXE_PATH = path.join(DIST_DIR, EXE_NAME);
 const APK_PATH = path.join(DIST_DIR, APK_NAME);
 const GITHUB_REPO = 'ak3301389/waterbal';

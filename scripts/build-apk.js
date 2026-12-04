@@ -7,7 +7,7 @@
  *   1) node scripts/sync-www.js        — чистая папка www/ только с мобильными ресурсами;
  *   2) npx cap copy android            — проброс www/ в android/app/src/main/assets/public;
  *   3) gradlew assembleDebug           — сборка APK (JAVA_HOME = JDK 21, ANDROID_HOME = SDK);
- *   4) копирование APK → dist/VodniyBalans.apk
+ *   4) копирование APK → dist/Waterbal.apk
  *
  * JDK 21 и Android SDK ищутся автоматически (D:\TEMP\jdk21*, D:\android-sdk, стандартные пути).
  *
@@ -20,7 +20,7 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const ANDROID_DIR = path.join(ROOT, 'android');
-const OUT_APK = path.join(ROOT, 'dist', 'VodniyBalans.apk');
+const OUT_APK = path.join(ROOT, 'dist', 'Waterbal.apk');
 
 function log(message) {
   console.log(`[build:apk] ${message}`);

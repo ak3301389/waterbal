@@ -4188,7 +4188,7 @@
 
     function pickInstallerAsset(release) {
       const assets = Array.isArray(release && release.assets) ? release.assets : [];
-      return assets.find((asset) => /\.exe$/i.test(asset.name || '') && /vodniy/i.test(asset.name || ''))
+      return assets.find((asset) => /\.exe$/i.test(asset.name || '') && /waterbal/i.test(asset.name || ''))
         || assets.find((asset) => /\.exe$/i.test(asset.name || ''))
         || null;
     }

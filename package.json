@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "com.ak3301389.waterbal",
-    "productName": "VodniyBalans",
+    "productName": "Waterbal",
     "directories": {
       "output": "dist"
     },
@@ -47,7 +47,7 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "VodniyBalans.exe"
+      "artifactName": "Waterbal.exe"
     }
   },
   "devDependencies": {

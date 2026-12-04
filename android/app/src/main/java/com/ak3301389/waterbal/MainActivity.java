@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
     private static final String TAG = "WaterBalance";
     private static final int REQUEST_POST_NOTIFICATIONS = 4242;
     private static final int REQUEST_INSTALL_PACKAGES = 4243;
-    private static final String UPDATE_APK_NAME = "VodniyBalans-update.apk";
+    private static final String UPDATE_APK_NAME = "Waterbal-update.apk";
     private static final int MAX_REDIRECTS = 5;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Electron-обёртка «Водный баланс» (VodniyBalans).
+ * Electron-обёртка «Водный баланс» (Waterbal).
  * Статика раздаётся локальным HTTP-сервером 127.0.0.1:45822,
  * плюс API для автообновления Windows-установщика.
  */
@@ -289,7 +289,7 @@ function requestDownload(url, destPath, redirectsLeft = 5) {
     url,
     {
       headers: {
-        'User-Agent': `VodniyBalans/${pkg.version}`,
+        'User-Agent': `Waterbal/${pkg.version}`,
         Accept: 'application/octet-stream'
       }
     },
@@ -394,8 +394,8 @@ async function handleWinUpdateRequest(req, res) {
     return;
   }
 
-  const rawName = path.basename(parsedUrl.pathname).replace(/[^\w.\-]+/g, '_') || 'VodniyBalans.exe';
-  const destPath = path.join(os.tmpdir(), `VodniyBalans-update-${Date.now()}-${rawName}`);
+  const rawName = path.basename(parsedUrl.pathname).replace(/[^\w.\-]+/g, '_') || 'Waterbal.exe';
+  const destPath = path.join(os.tmpdir(), `Waterbal-update-${Date.now()}-${rawName}`);
 
   sendJson(res, 202, { ok: true, status: updateState, file: destPath });
   startDownload(targetUrl, destPath);
