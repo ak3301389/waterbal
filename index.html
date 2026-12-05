@@ -799,28 +799,37 @@
     .weather-source-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
-    .weather-source-select {
-      flex: 0 1 auto;
-      max-width: 100%;
+    .weather-source-row label {
       margin-bottom: 0;
-      padding: 7px 10px;
+      white-space: nowrap;
+    }
+
+    .weather-source-select {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      margin-bottom: 0;
+      padding: 9px 30px 9px 14px;
       border: 1px solid #d6eaf8;
-      border-radius: 8px;
-      background: #fff;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f2f8fd 100%);
+      box-shadow: inset 0 1px 2px rgba(52, 152, 219, 0.08);
       color: #2c3e50;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 700;
       font-family: inherit;
       cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .weather-source-select:focus {
       outline: none;
       border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.16);
     }
 
     .city-badge {
@@ -875,29 +884,7 @@
       flex-wrap: wrap;
     }
 
-    .heat-row label.heat-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 0;
-      padding: 8px 10px;
-      background: #fdf2e9;
-      border: 2px solid #f6ddcc;
-      border-radius: 8px;
-      color: #e67e22;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .heat-row label.heat-toggle input {
-      width: auto;
-      margin: 0;
-      padding: 0;
-      border: none;
-      accent-color: #e67e22;
-    }
+    /* «Жара» теперь капсульный тумблер: стили в блоке .capsule-switch ниже */
 
     .settings-panel input#cityInput {
       flex: 1;
@@ -1816,6 +1803,236 @@
     .logout-btn:active {
       transform: scale(0.98);
     }
+
+    /* ===== Капсульные пилюли-селекторы (время, параметры) ===== */
+    .capsule-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .capsule-pill-label {
+      flex: 0 0 auto;
+      min-width: 58px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7f8c8d;
+    }
+
+    .capsule-pill {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .capsule-pill select {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      margin: 0;
+      padding: 9px 26px 9px 12px;
+      border: 1px solid #d6eaf8;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f2f8fd 100%);
+      box-shadow: inset 0 1px 2px rgba(52, 152, 219, 0.08);
+      color: #2c3e50;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      text-align-last: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .capsule-pill select:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.16);
+    }
+
+    .capsule-pill .capsule-caret {
+      position: absolute;
+      top: 50%;
+      right: 11px;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: #8fb8d6;
+      pointer-events: none;
+    }
+
+    .capsule-pill-colon {
+      flex: 0 0 auto;
+      font-size: 16px;
+      font-weight: 800;
+      color: #95a5a6;
+    }
+
+    /* Интервал напоминаний: капсула-степпер «− значение +» */
+    .capsule-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 5px;
+      margin-bottom: 12px;
+      border: 1px solid #d6eaf8;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f2f8fd 100%);
+      box-shadow: inset 0 1px 2px rgba(52, 152, 219, 0.08);
+    }
+
+    .capsule-stepper-btn {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 999px;
+      background: #eaf4fd;
+      color: #2980b9;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .capsule-stepper-btn:hover:not(:disabled) {
+      background: #d6ebfb;
+    }
+
+    .capsule-stepper-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .capsule-stepper-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .capsule-stepper-value {
+      flex: 1 1 auto;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #2c3e50;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .capsule-stepper-value small {
+      margin-left: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #95a5a6;
+    }
+
+    /* ===== Капсульные тумблеры (toggle-switch) ===== */
+    .capsule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: #f8fbfe;
+      border: 1px solid #e7eff5;
+      border-radius: 16px;
+    }
+
+    .capsule-row-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #2c3e50;
+      line-height: 1.25;
+    }
+
+    .capsule-row-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: #95a5a6;
+    }
+
+    .capsule-switch {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: 46px;
+      height: 26px;
+    }
+
+    .capsule-switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .capsule-switch .capsule-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #dfe6ea;
+      border: 1px solid #cfd9df;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .capsule-switch .capsule-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .capsule-switch input:checked+.capsule-track {
+      background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+      border-color: #27ae60;
+      box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.16);
+    }
+
+    .capsule-switch input:checked+.capsule-track::after {
+      transform: translateX(20px);
+    }
+
+    .capsule-switch input:focus-visible+.capsule-track {
+      outline: 2px solid #3498db;
+      outline-offset: 2px;
+    }
+
+    .capsule-switch.heat input:checked+.capsule-track {
+      background: linear-gradient(135deg, #f7b733 0%, #e67e22 100%);
+      border-color: #e67e22;
+      box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.18);
+    }
+
+    /* Строка «подпись слева — тумблер справа» на главном экране («Жара») */
+    .heat-row .capsule-row {
+      flex: 1 1 220px;
+      margin-bottom: 0;
+      background: #fdf6ee;
+      border-color: #f6ddcc;
+      cursor: pointer;
+    }
   </style>
 </head>
 
@@ -1862,7 +2079,13 @@
     <div class="profiles-container" id="profilesContainer"></div>
     <div class="main-weather-row">
       <div class="heat-row">
-        <label class="heat-toggle" for="heatToggle"><input type="checkbox" id="heatToggle"> ☀️ Жара (+500 мл)</label>
+        <label class="capsule-row" for="heatToggle">
+          <span class="capsule-row-label">☀️ Жара<span class="capsule-row-hint">цель +500 мл</span></span>
+          <span class="capsule-switch heat">
+            <input type="checkbox" id="heatToggle" aria-label="Жара: цель +500 мл">
+            <span class="capsule-track"></span>
+          </span>
+        </label>
         <span class="city-badge clickable" id="cityBadge" title="Нажмите, чтобы обновить погоду" style="display: none; cursor: pointer;"></span>
       </div>
     </div>
@@ -1883,25 +2106,62 @@
           <button type="button" class="city-save" id="citySaveBtn">Сохранить</button>
         </div>
         <div class="weather-source-row">
-          <select id="weatherSourceSelect" class="weather-source-select" aria-label="Источник погоды">
-            <option value="jma_seamless,best_match">Погода: Авто / JMA</option>
-            <option value="ecmwf_ifs025">Погода: ECMWF (Европа)</option>
-            <option value="best_match">Погода: Глобальная</option>
-          </select>
+          <label for="weatherSourceSelect">Источник погоды</label>
+          <div class="capsule-pill">
+            <select id="weatherSourceSelect" class="weather-source-select" aria-label="Источник погоды">
+              <option value="jma_seamless,best_match">Авто / JMA</option>
+              <option value="ecmwf_ifs025">ECMWF (Европа)</option>
+              <option value="best_match">Глобальная</option>
+            </select>
+            <span class="capsule-caret">▾</span>
+          </div>
         </div>
-        <label>Напоминание каждые (минут)</label>
-        <input type="number" id="intervalInput" value="60" min="15" step="5">
+        <label>Напоминание каждые</label>
+        <div class="capsule-stepper" role="group" aria-label="Интервал напоминаний в минутах">
+          <button type="button" class="capsule-stepper-btn" id="intervalMinusBtn" aria-label="Меньше на 5 минут">−</button>
+          <div class="capsule-stepper-value"><span id="intervalValueLabel">60</span><small>мин</small></div>
+          <button type="button" class="capsule-stepper-btn" id="intervalPlusBtn" aria-label="Больше на 5 минут">+</button>
+        </div>
+        <input type="hidden" id="intervalInput" value="60" min="15" step="5">
         <label>Время работы напоминаний</label>
-        <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-          <div style="flex: 1;"><input type="time" id="startTimeInput" value="08:00" style="margin-bottom: 0;"></div>
-          <div style="flex: 1;"><input type="time" id="endTimeInput" value="22:00" style="margin-bottom: 0;"></div>
+        <div class="capsule-pill-group">
+          <span class="capsule-pill-label">Начало</span>
+          <div class="capsule-pill">
+            <select id="startHourSelect" aria-label="Часы начала напоминаний"></select>
+            <span class="capsule-caret">▾</span>
+          </div>
+          <span class="capsule-pill-colon">:</span>
+          <div class="capsule-pill">
+            <select id="startMinuteSelect" aria-label="Минуты начала напоминаний"></select>
+            <span class="capsule-caret">▾</span>
+          </div>
         </div>
-        <button class="btn-green" id="toggleRemindersBtn">▶ Включить напоминания</button>
+        <div class="capsule-pill-group">
+          <span class="capsule-pill-label">Конец</span>
+          <div class="capsule-pill">
+            <select id="endHourSelect" aria-label="Часы окончания напоминаний"></select>
+            <span class="capsule-caret">▾</span>
+          </div>
+          <span class="capsule-pill-colon">:</span>
+          <div class="capsule-pill">
+            <select id="endMinuteSelect" aria-label="Минуты окончания напоминаний"></select>
+            <span class="capsule-caret">▾</span>
+          </div>
+        </div>
+        <input type="hidden" id="startTimeInput" value="08:00">
+        <input type="hidden" id="endTimeInput" value="22:00">
+        <label class="capsule-row" for="remindersToggle">
+          <span class="capsule-row-label">🔔 Напоминания<span class="capsule-row-hint" id="remindersHint">Выключены</span></span>
+          <span class="capsule-switch">
+            <input type="checkbox" id="remindersToggle" aria-label="Включить напоминания">
+            <span class="capsule-track"></span>
+          </span>
+        </label>
         <div class="status" id="status">Напоминания выключены</div>
         <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
           уведомление</button>
         <div class="app-version">
-          <div class="app-version-line" id="appVersionLine">Версия v1.0.5 (05.12.2026)</div>
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.6 (05.12.2026)</div>
           <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
           <div class="app-version-status" id="appVersionStatus"></div>
         </div>
@@ -2100,7 +2360,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.5';
+    const APP_VERSION = '1.0.6';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
@@ -3782,6 +4042,126 @@
       });
     }
 
+    // ===== Капсульные контролы настроек: пилюли времени и степпер интервала =====
+    // Скрытые поля #startTimeInput / #endTimeInput / #intervalInput остаются источником истины
+    // для таймера, Firebase и localStorage: пилюли и степпер только показывают и меняют их значение.
+    const TIME_PILL_STEP_MINUTES = 5;
+    const TIME_PILL_PARTS = [
+      { prefix: 'start', hiddenId: 'startTimeInput', fallback: '08:00' },
+      { prefix: 'end', hiddenId: 'endTimeInput', fallback: '22:00' }
+    ];
+
+    function padTwoDigits(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    // Значение приводим к формату HH:MM, недопустимое — к запасному
+    function normalizePillTime(value, fallback) {
+      const match = /^(\d{1,2}):(\d{1,2})$/.exec(String(value == null ? '' : value).trim());
+      if (!match) return fallback;
+      const hours = Math.min(23, Math.max(0, parseInt(match[1], 10) || 0));
+      const minutes = Math.min(59, Math.max(0, parseInt(match[2], 10) || 0));
+      return padTwoDigits(hours) + ':' + padTwoDigits(minutes);
+    }
+
+    function fillPillSelect(select, values) {
+      if (!select) return;
+      select.innerHTML = values.map(value => `<option value="${value}">${value}</option>`).join('');
+    }
+
+    // Минуты из старых документов (например, 08:07) не теряем — добавляем пункт в список
+    function ensureMinuteOption(select, minutes) {
+      if (!select || select.querySelector(`option[value="${minutes}"]`)) return;
+      const option = document.createElement('option');
+      option.value = minutes;
+      option.textContent = minutes;
+      const next = Array.from(select.options).find(item => Number(item.value) > Number(minutes));
+      select.insertBefore(option, next || null);
+    }
+
+    // Показать время в пилюлях (без записи в скрытое поле и без сохранения)
+    function syncTimePills(prefix, value) {
+      const part = TIME_PILL_PARTS.find(item => item.prefix === prefix);
+      if (!part) return;
+      const normalized = normalizePillTime(value, part.fallback);
+      const hours = normalized.slice(0, 2);
+      const minutes = normalized.slice(3, 5);
+      const hourSelect = document.getElementById(prefix + 'HourSelect');
+      const minuteSelect = document.getElementById(prefix + 'MinuteSelect');
+      if (hourSelect && hourSelect.value !== hours) hourSelect.value = hours;
+      if (minuteSelect) {
+        ensureMinuteOption(minuteSelect, minutes);
+        if (minuteSelect.value !== minutes) minuteSelect.value = minutes;
+      }
+    }
+
+    function initTimePills() {
+      TIME_PILL_PARTS.forEach(part => {
+        const hourSelect = document.getElementById(part.prefix + 'HourSelect');
+        const minuteSelect = document.getElementById(part.prefix + 'MinuteSelect');
+        if (!hourSelect || !minuteSelect) return;
+        fillPillSelect(hourSelect, Array.from({ length: 24 }, (_, hour) => padTwoDigits(hour)));
+        fillPillSelect(minuteSelect, Array.from(
+          { length: Math.ceil(60 / TIME_PILL_STEP_MINUTES) },
+          (_, index) => padTwoDigits(index * TIME_PILL_STEP_MINUTES)
+        ));
+        const hidden = document.getElementById(part.hiddenId);
+        const initial = normalizePillTime(hidden ? hidden.value : '', part.fallback);
+        if (hidden) hidden.value = initial;
+        syncTimePills(part.prefix, initial);
+        // Изменение пилюли пишем в скрытое поле и отдаём общей логике сохранения/рестарта таймера
+        const pushValue = () => {
+          if (!hidden) return;
+          const next = hourSelect.value + ':' + minuteSelect.value;
+          if (hidden.value === next) return;
+          hidden.value = next;
+          hidden.dispatchEvent(new Event('change'));
+        };
+        hourSelect.addEventListener('change', pushValue);
+        minuteSelect.addEventListener('change', pushValue);
+      });
+    }
+
+    // ===== Капсульный степпер интервала напоминаний (− / значение / +) =====
+    const INTERVAL_LIMITS = { min: 15, max: 240, step: 5, fallback: 60 };
+
+    function clampInterval(value) {
+      const raw = parseInt(value, 10);
+      const safe = Number.isNaN(raw) ? INTERVAL_LIMITS.fallback : raw;
+      const stepped = Math.round(safe / INTERVAL_LIMITS.step) * INTERVAL_LIMITS.step;
+      return Math.min(INTERVAL_LIMITS.max, Math.max(INTERVAL_LIMITS.min, stepped));
+    }
+
+    // Показать значение в капсуле и включить/выключить кнопки на границах диапазона
+    function syncIntervalStepper(value) {
+      const input = document.getElementById('intervalInput');
+      const label = document.getElementById('intervalValueLabel');
+      const minus = document.getElementById('intervalMinusBtn');
+      const plus = document.getElementById('intervalPlusBtn');
+      const next = clampInterval(value);
+      if (input && Number(input.value) !== next) input.value = next;
+      if (label) label.textContent = next;
+      if (minus) minus.disabled = next <= INTERVAL_LIMITS.min;
+      if (plus) plus.disabled = next >= INTERVAL_LIMITS.max;
+      return next;
+    }
+
+    function initIntervalStepper() {
+      const input = document.getElementById('intervalInput');
+      const minus = document.getElementById('intervalMinusBtn');
+      const plus = document.getElementById('intervalPlusBtn');
+      syncIntervalStepper(input ? input.value : INTERVAL_LIMITS.fallback);
+      if (!input) return;
+      const stepBy = (delta) => {
+        const current = clampInterval(input.value);
+        const next = syncIntervalStepper(current + delta);
+        // Шаг изменил значение — отдаём его общей логике сохранения и рестарта таймера
+        if (next !== current) input.dispatchEvent(new Event('change'));
+      };
+      if (minus) minus.addEventListener('click', () => stepBy(-INTERVAL_LIMITS.step));
+      if (plus) plus.addEventListener('click', () => stepBy(INTERVAL_LIMITS.step));
+    }
+
     // ===== Напоминания =====
     function getReminderSettings() {
       const intervalInput = document.getElementById('intervalInput');
@@ -3873,15 +4253,15 @@
 
     function updateReminderUI(enabled, interval) {
       const status = document.getElementById('status');
-      const toggleBtn = document.getElementById('toggleRemindersBtn');
+      const toggle = document.getElementById('remindersToggle');
+      const hint = document.getElementById('remindersHint');
       if (status) {
         status.textContent = enabled ? `✅ Напоминания каждые ${interval} мин` : 'Напоминания выключены';
         status.className = enabled ? 'status on' : 'status';
       }
-      if (toggleBtn) {
-        toggleBtn.textContent = enabled ? '⏸ Остановить напоминания' : '▶ Включить напоминания';
-        toggleBtn.className = enabled ? 'btn-stop' : 'btn-green';
-      }
+      // Капсульный тумблер в окне настроек всегда показывает реальное состояние
+      if (toggle && toggle.checked !== !!enabled) toggle.checked = !!enabled;
+      if (hint) hint.textContent = enabled ? 'Включены' : 'Выключены';
     }
 
     function checkAndNotify() {
@@ -3945,7 +4325,17 @@
       startReminders();
     }
 
-    document.getElementById('toggleRemindersBtn').onclick = toggleReminders;
+    // Капсульный тумблер «🔔 Напоминания» в окне настроек (заменил прежнюю кнопку ▶/⏸)
+    const remindersToggleEl = document.getElementById('remindersToggle');
+    if (remindersToggleEl) {
+      remindersToggleEl.addEventListener('change', async () => {
+        await toggleReminders();
+        // Если разрешения на уведомления не выданы, состояние не изменилось — возвращаем тумблер в off
+        const enabled = !!(state.settings && state.settings.remindersEnabled);
+        if (remindersToggleEl.checked !== enabled) remindersToggleEl.checked = enabled;
+        updateReminderUI(enabled, (state.settings && state.settings.interval) || 60);
+      });
+    }
 
     // Кнопка «Проверить уведомление» — ТОЛЬКО проверка: звук, баннер и системное уведомление.
     // Вода здесь НЕ начисляется: никаких addWater и никакого показа модала «💧 Выпил»
@@ -4043,6 +4433,10 @@
       });
     });
 
+    // Капсульные пилюли времени и степпер интервала собираем сразу при старте
+    initTimePills();
+    initIntervalStepper();
+
     // ===== Защита от «сквозного» клика при возврате в приложение =====
     // После системного диалога установки APK / переключения из другого окна первый тап
     // нередко «проваливается» в кнопку, оказавшуюся под пальцем (например, «Обновить сейчас»,
@@ -4137,6 +4531,10 @@
       if (intervalInput) intervalInput.value = state.settings.interval || 60;
       if (startInput) startInput.value = state.settings.startTime || '08:00';
       if (endInput) endInput.value = state.settings.endTime || '22:00';
+      // Капсульные контролы показывают те же значения, что и скрытые поля
+      syncIntervalStepper(intervalInput ? intervalInput.value : INTERVAL_LIMITS.fallback);
+      syncTimePills('start', startInput ? startInput.value : '08:00');
+      syncTimePills('end', endInput ? endInput.value : '22:00');
       const heatToggle = document.getElementById('heatToggle');
       if (heatToggle) heatToggle.checked = !!state.settings.heatMode;
       const cityInput = document.getElementById('cityInput');
