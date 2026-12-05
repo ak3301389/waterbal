@@ -1555,6 +1555,21 @@
       background: #d6ebfb;
     }
 
+    .app-releases-link {
+      display: inline-block;
+      margin-top: 8px;
+      padding-bottom: 1px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #2980b9;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(41, 128, 185, 0.45);
+    }
+
+    .app-releases-link:active {
+      color: #1f6c9e;
+    }
+
     .app-version-status {
       font-size: 11px;
       color: #7f8c8d;
@@ -2161,8 +2176,10 @@
         <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
           уведомление</button>
         <div class="app-version">
-          <div class="app-version-line" id="appVersionLine">Версия v1.0.7 (05.12.2026)</div>
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.8 (05.12.2026)</div>
           <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
+          <a class="app-releases-link" href="https://github.com/ak3301389/waterbal/releases"
+             target="_blank" rel="noopener">🌐 Открыть релизы на GitHub</a>
           <div class="app-version-status" id="appVersionStatus"></div>
         </div>
         <div class="settings-account">
@@ -2360,7 +2377,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.7';
+    const APP_VERSION = '1.0.8';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
