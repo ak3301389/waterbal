@@ -2176,7 +2176,7 @@
         <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
           уведомление</button>
         <div class="app-version">
-          <div class="app-version-line" id="appVersionLine">Версия v1.0.8 (05.12.2026)</div>
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.9 (05.12.2026)</div>
           <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
           <a class="app-releases-link" href="https://github.com/ak3301389/waterbal/releases"
              target="_blank" rel="noopener">🌐 Открыть релизы на GitHub</a>
@@ -2377,7 +2377,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.8';
+    const APP_VERSION = '1.0.9';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
@@ -2387,6 +2387,9 @@
       && typeof window.Capacitor.isNativePlatform === 'function'
       && window.Capacitor.isNativePlatform());
     if (IS_NATIVE_PLATFORM) document.body.classList.add('is-android');
+
+    // Electron определяем сразу: этим флагом пользуется registerSW() ниже по коду
+    const IS_ELECTRON = /electron/i.test(navigator.userAgent || '');
 
     // Service Worker регистрируем сразу на старте страницы, вне проверки авторизации
     registerSW();
@@ -4872,7 +4875,7 @@
     }
 
     // ===== Блок «Версия и обновления» =====
-    const IS_ELECTRON = /electron/i.test(navigator.userAgent || '');
+    // IS_ELECTRON объявлен выше (нужен registerSW() на старте страницы)
     const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
     const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
     const RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases`;
@@ -5083,7 +5086,8 @@
 
         try {
           // 1) Свежая проверка через GitHub API в main-процессе (сравнение tag_name с версией приложения)
-          const checkResponse = await fetch('/api/win-check', { cache: 'no-store' });
+          // ?t=Date.now() — уникальный URL на каждый вызов: кэш по адресу невозможен
+          const checkResponse = await fetch('/api/win-check?t=' + Date.now(), { cache: 'no-store' });
           const checkData = await checkResponse.json().catch(() => ({}));
           if (!checkResponse.ok || checkData.ok === false) {
             throw new Error(checkData.error || `HTTP ${checkResponse.status}`);
@@ -5207,7 +5211,8 @@
         // Так версия сверяется по факту наличия установщика, а не по тегу релиза.
         if (IS_ELECTRON) {
           try {
-            const response = await fetch('/api/win-check', { cache: 'no-store' });
+            // ?t=Date.now() — мимо Service Worker и HTTP-кэша
+            const response = await fetch('/api/win-check?t=' + Date.now(), { cache: 'no-store' });
             const data = await response.json().catch(() => ({}));
             if (!response.ok || data.ok === false) {
               throw new Error(data.error || `HTTP ${response.status}`);
@@ -5312,6 +5317,22 @@
 
     function registerSW() {
       if (!('serviceWorker' in navigator)) return;
+
+      // Electron и нативный Android: страница раздаётся локально, а старый SW
+      // (water-balance-v2) перехватывал /api/win-check из кэша и ломал проверку
+      // обновлений. Регистрацию не делаем, а всё живое принудительно снимаем.
+      if (IS_ELECTRON || IS_NATIVE_PLATFORM) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => Promise.all(regs.map(reg => reg.unregister().catch(() => false))))
+          .catch(err => console.log('SW unregister failed:', err));
+        if (typeof caches !== 'undefined' && caches && typeof caches.keys === 'function') {
+          caches.keys()
+            .then(keys => Promise.all(keys.map(key => caches.delete(key))))
+            .catch(err => console.log('CacheStorage clear failed:', err));
+        }
+        return;
+      }
+
       navigator.serviceWorker.register('./sw.js').then(reg => {
         setInterval(() => reg.update(), 10 * 60 * 1000);
       }).catch(err => console.log('SW registration failed:', err));

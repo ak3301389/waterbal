@@ -191,6 +191,29 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// Старый Service Worker (water-balance-v2) оставался в профиле и перехватывал
+// /api/win-check, отдавая из кэша устаревший ответ. На запрос /sw.js отдаём
+// скрипт-самоубийцу: он встаёт на место старого SW и немедленно снимает регистрацию.
+const SELF_DESTRUCT_SW = [
+  "self.addEventListener('install', () => self.skipWaiting());",
+  "self.addEventListener('activate', () => self.registration.unregister());",
+  ''
+].join('\n');
+
+function serveSelfDestructSw(req, res) {
+  const body = Buffer.from(SELF_DESTRUCT_SW, 'utf8');
+  res.writeHead(200, {
+    'Content-Type': 'application/javascript; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store'
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  res.end(body);
+}
+
 /* ============================ Автообновление (GitHub API + NSIS) ============================ */
 
 // Проверка версии и скачивание установщика идут напрямую через GitHub API —
@@ -732,6 +755,12 @@ function handleRequest(req, res) {
     return;
   }
 
+  // Вместо 404 — пустой самоудаляющийся SW, чтобы любой старый SW заменился и снялся
+  if (pathname === '/sw.js') {
+    serveSelfDestructSw(req, res);
+    return;
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Method not allowed');
@@ -799,7 +828,7 @@ function openExternalLink(url) {
   });
 }
 
-function createWindow() {
+async function createWindow() {
   const state = getInitialWindowState();
 
   mainWindow = new BrowserWindow({
@@ -857,6 +886,16 @@ function createWindow() {
     event.preventDefault();
     openExternalLink(url);
   });
+
+  // Прилипший старый SW (water-balance-v2) кэшировал /api/win-check. Сносим SW и
+  // CacheStorage из профиля — localStorage с данными пользователя не затрагивается.
+  try {
+    await mainWindow.webContents.session.clearStorageData({
+      storages: ['serviceworkers', 'cachestorage']
+    });
+  } catch (error) {
+    console.warn('Не удалось очистить Service Worker/CacheStorage:', error.message);
+  }
 
   mainWindow.loadURL(`http://${HOST}:${serverPort}/index.html`);
 }
