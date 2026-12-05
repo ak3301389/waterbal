@@ -1,4 +1,5 @@
-const CACHE_NAME = 'water-balance-v2';
+// v3: старый кэш (где могли лежать ответы api.github.com) полностью удаляется на activate
+const CACHE_NAME = 'water-balance-v3';
 const CACHE = CACHE_NAME;
 const ASSETS = [
     './',
@@ -15,10 +16,13 @@ const ASSETS = [
 ];
 
 // Эти адреса не перехватываем, иначе ломается вход через Google / Firebase Auth
+// и «залипают» старые данные релизов GitHub (проверка обновлений должна идти строго в сеть)
 function isBypassed(request) {
     const url = new URL(request.url);
     if (url.pathname.indexOf('/__/auth/') === 0 || url.pathname.indexOf('/__/firebase/') === 0) return true;
     const host = url.hostname;
+    // api.github.com, github.com, objects.githubusercontent.com — никогда не кэшируем и не перехватываем
+    if (host.indexOf('github') !== -1) return true;
     return host === 'accounts.google.com' || host === 'googleapis.com' || /\.googleapis\.com$/.test(host);
 }
 

@@ -1913,7 +1913,7 @@
         <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
           уведомление</button>
         <div class="app-version">
-          <div class="app-version-line" id="appVersionLine">Версия v1.0.2 (05.12.2026)</div>
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.3 (05.12.2026)</div>
           <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
           <div class="app-version-status" id="appVersionStatus"></div>
         </div>
@@ -2112,7 +2112,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.2';
+    const APP_VERSION = '1.0.3';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
@@ -4368,6 +4368,7 @@
     const IS_ELECTRON = /electron/i.test(navigator.userAgent || '');
     const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
     const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+    const RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases`;
 
     function compareVersions(a, b) {
       const toParts = (value) => String(value || '')
@@ -4647,17 +4648,52 @@
       hideUpdateModal();
     }
 
+    // Запрос к GitHub API с пробитием кэша: ни браузер, ни Service Worker не должны отдать старый ответ
+    function fetchGitHubJson(url) {
+      return fetch(url, {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+    }
+
+    // Запасной путь, если /releases/latest не ответил (404, лимит API): берём первый обычный релиз
+    async function fetchLatestReleaseFromList() {
+      const response = await fetchGitHubJson(`${RELEASES_API}?per_page=5&t=${Date.now()}`);
+      if (!response.ok) throw new Error(`GitHub API ${response.status}`);
+      const list = await response.json();
+      if (!Array.isArray(list)) throw new Error('Неожиданный ответ GitHub API');
+      return list.find((item) => item && !item.draft && !item.prerelease) || null;
+    }
+
     window.checkAppUpdates = async function (silent = false) {
       try {
         setUpdateStatus('Проверяем обновления…');
-        const response = await fetch(LATEST_RELEASE_API, {
-          cache: 'no-store',
-          headers: { Accept: 'application/vnd.github+json' }
-        });
-        if (!response.ok) throw new Error(`GitHub API ${response.status}`);
 
-        const release = await response.json();
-        const latestVersion = String((release && release.tag_name) || '').replace(/^v/i, '').trim();
+        // 1) /releases/latest с уникальным параметром t — гарантированно мимо кэша
+        let release = null;
+        try {
+          const response = await fetchGitHubJson(`${LATEST_RELEASE_API}?t=${Date.now()}`);
+          if (response.ok) {
+            release = await response.json();
+          } else {
+            console.warn('GitHub /releases/latest:', response.status);
+          }
+        } catch (e) {
+          console.warn('GitHub /releases/latest недоступен:', e);
+        }
+
+        let latestVersion = String((release && release.tag_name) || '').replace(/^v/i, '').trim();
+
+        // 2) Если ответ не 200 или версия не новее нашей — проверяем список последних релизов
+        if (!latestVersion || compareVersions(latestVersion, APP_VERSION) <= 0) {
+          const fallbackRelease = await fetchLatestReleaseFromList();
+          const fallbackVersion = String((fallbackRelease && fallbackRelease.tag_name) || '').replace(/^v/i, '').trim();
+          if (fallbackVersion && compareVersions(fallbackVersion, latestVersion || '0.0.0') > 0) {
+            release = fallbackRelease;
+            latestVersion = fallbackVersion;
+          }
+        }
+
         if (!latestVersion) throw new Error('Не удалось определить версию релиза');
 
         if (compareVersions(latestVersion, APP_VERSION) > 0) {
@@ -4671,8 +4707,9 @@
         return false;
       } catch (e) {
         console.error('Ошибка проверки обновлений:', e);
-        setUpdateStatus('Не удалось проверить обновления. Проверьте интернет.');
-        if (!silent) showBanner('Не удалось проверить обновления: ' + (e.message || e), 'error');
+        const message = 'Не удалось проверить обновления (ошибка сети или лимит GitHub)';
+        setUpdateStatus(message + '.');
+        if (!silent) showBanner(message, 'error');
         return null;
       }
     };
