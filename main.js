@@ -8,13 +8,19 @@
 
 const { app, BrowserWindow, Menu, Notification, shell, screen } = require('electron');
 const http = require('http');
-const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
-const { spawn } = require('child_process');
 
 const pkg = require('./package.json');
+
+// Штатный автообновлятор electron-builder: GitHub Releases + latest.yml.
+// Требуется именно dependencies (electron-builder кладёт в asar только prod-зависимости).
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require('electron-updater'));
+} catch (error) {
+  console.warn('electron-updater недоступен:', error.message);
+}
 
 const HOST = '127.0.0.1';
 const PORT = 45822;
@@ -191,26 +197,48 @@ function serveStatic(req, res, pathname) {
   });
 }
 
-/* ============================ Автообновление .exe ============================ */
+/* ============================ Автообновление (electron-updater) ============================ */
 
-let updateState = {
-  status: 'idle', // idle | downloading | done | error
-  received: 0,
-  total: 0,
+const UPDATE_FEED = { provider: 'github', owner: 'ak3301389', repo: 'waterbal' };
+const UPDATE_LOG_FILE = path.join(app.getPath('userData'), 'update.log');
+const UPDATE_LOG_LIMIT = 512 * 1024;
+const UPDATE_CHECK_TIMEOUT = 45 * 1000;
+
+let updateStatus = {
+  status: 'idle', // idle | checking | available | not-available | downloading | downloaded | error
   percent: 0,
-  file: '',
   error: '',
-  startedAt: 0,
-  finishedAt: 0
+  version: '',
+  releaseNotes: ''
 };
+let updateCheckInFlight = null;
 
-function setUpdateState(patch) {
-  updateState = { ...updateState, ...patch, updatedAt: Date.now() };
+// Подробный лог автообновления: %APPDATA%\<AppName>\update.log
+function logUpdate(message) {
+  const line = `[${new Date().toISOString()}] ${message}\n`;
+  try {
+    fs.mkdirSync(path.dirname(UPDATE_LOG_FILE), { recursive: true });
+    fs.appendFileSync(UPDATE_LOG_FILE, line, 'utf8');
+  } catch (error) {
+    // лог не критичен для запуска приложения
+  }
+  console.log('[update]', String(message));
 }
 
-function failDownload(message) {
-  setUpdateState({ status: 'error', error: String(message || 'Неизвестная ошибка'), finishedAt: Date.now() });
-  console.error('Ошибка обновления:', message);
+// Держим файл лога в разумных пределах, чтобы он не рос бесконечно
+function trimUpdateLog() {
+  try {
+    const stat = fs.statSync(UPDATE_LOG_FILE);
+    if (stat.size <= UPDATE_LOG_LIMIT) return;
+    const raw = fs.readFileSync(UPDATE_LOG_FILE, 'utf8');
+    fs.writeFileSync(UPDATE_LOG_FILE, raw.slice(-Math.floor(UPDATE_LOG_LIMIT / 2)), 'utf8');
+  } catch (error) {
+    // файла ещё нет — чистить нечего
+  }
+}
+
+function setUpdateStatus(patch) {
+  updateStatus = { ...updateStatus, ...patch, updatedAt: Date.now() };
 }
 
 function readJsonBody(req, limitBytes = 64 * 1024) {
@@ -242,167 +270,193 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
   });
 }
 
-function launchInstaller(filePath) {
+// Настройка electron-updater: проверка и скачивание — только по запросу из UI
+function setupAutoUpdater() {
+  if (!autoUpdater) {
+    logUpdate('electron-updater не загружен — автообновление недоступно');
+    return;
+  }
+
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = {
+    info: (message) => logUpdate(`info: ${message}`),
+    warn: (message) => logUpdate(`warn: ${message}`),
+    error: (message) => logUpdate(`error: ${message}`),
+    debug: (message) => logUpdate(`debug: ${message}`)
+  };
+
   try {
-    const child = spawn(filePath, [], { detached: true, stdio: 'ignore' });
-    child.on('error', (error) => {
-      failDownload(`Не удалось запустить установщик: ${error.message}`);
+    autoUpdater.setFeedURL(UPDATE_FEED);
+    logUpdate(`feed: ${UPDATE_FEED.provider} ${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`);
+  } catch (error) {
+    logUpdate(`setFeedURL: ${error.message}`);
+  }
+
+  autoUpdater.on('checking-for-update', () => {
+    setUpdateStatus({ status: 'checking', percent: 0, error: '' });
+    logUpdate('проверка обновлений…');
+  });
+
+  autoUpdater.on('update-available', (info) => {
+    setUpdateStatus({
+      status: 'available',
+      version: String((info && info.version) || ''),
+      releaseNotes: normalizeReleaseNotes(info && info.releaseNotes),
+      error: ''
     });
-    child.unref();
-  } catch (error) {
-    failDownload(`Не удалось запустить установщик: ${error.message}`);
-    return;
-  }
-  setTimeout(() => app.quit(), 500);
-}
-
-function finishDownload(filePath, received, total) {
-  let sizeOnDisk = 0;
-  try {
-    sizeOnDisk = fs.statSync(filePath).size;
-  } catch (error) {
-    failDownload(`Файл не найден после загрузки: ${error.message}`);
-    return;
-  }
-  if (sizeOnDisk <= 0 || (total > 0 && sizeOnDisk !== total)) {
-    failDownload(`Файл скачан не полностью (${sizeOnDisk} из ${total || '?'} байт)`);
-    return;
-  }
-  setUpdateState({
-    status: 'done',
-    received: sizeOnDisk,
-    total: sizeOnDisk,
-    percent: 100,
-    file: filePath,
-    finishedAt: Date.now()
+    logUpdate(`доступна версия ${(info && info.version) || '?'}`);
   });
-  launchInstaller(filePath);
-}
 
-function requestDownload(url, destPath, redirectsLeft = 5) {
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(url);
-  } catch (error) {
-    failDownload('Некорректная ссылка на установщик');
-    return;
-  }
-
-  const client = parsedUrl.protocol === 'http:' ? http : https;
-  const request = client.get(
-    url,
-    {
-      headers: {
-        'User-Agent': `Waterbal/${pkg.version}`,
-        Accept: 'application/octet-stream'
-      }
-    },
-    (response) => {
-      const statusCode = response.statusCode || 0;
-
-      if (statusCode >= 300 && statusCode < 400 && response.headers.location) {
-        response.resume();
-        if (redirectsLeft <= 0) {
-          failDownload('Слишком много перенаправлений при скачивании');
-          return;
-        }
-        const nextUrl = new URL(response.headers.location, url).toString();
-        requestDownload(nextUrl, destPath, redirectsLeft - 1);
-        return;
-      }
-
-      if (statusCode !== 200) {
-        response.resume();
-        failDownload(`Сервер вернул код ${statusCode}`);
-        return;
-      }
-
-      const total = Number(response.headers['content-length']) || 0;
-      setUpdateState({ total, percent: 0, received: 0 });
-
-      const fileStream = fs.createWriteStream(destPath);
-      let received = 0;
-      let lastEmit = 0;
-
-      response.on('data', (chunk) => {
-        received += chunk.length;
-        const now = Date.now();
-        if (now - lastEmit >= 150 || (total > 0 && received >= total)) {
-          lastEmit = now;
-          setUpdateState({
-            received,
-            percent: total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0
-          });
-        }
-      });
-
-      response.on('error', (error) => {
-        fileStream.destroy();
-        failDownload(`Ошибка сети: ${error.message}`);
-      });
-
-      fileStream.on('error', (error) => {
-        failDownload(`Ошибка записи файла: ${error.message}`);
-      });
-
-      fileStream.on('finish', () => {
-        fileStream.close(() => finishDownload(destPath, received, total));
-      });
-
-      response.pipe(fileStream);
-    }
-  );
-
-  request.on('error', (error) => failDownload(`Ошибка сети: ${error.message}`));
-  request.setTimeout(60000, () => request.destroy(new Error('таймаут соединения')));
-}
-
-function startDownload(url, destPath) {
-  setUpdateState({
-    status: 'downloading',
-    received: 0,
-    total: 0,
-    percent: 0,
-    file: destPath,
-    error: '',
-    startedAt: Date.now(),
-    finishedAt: 0
+  autoUpdater.on('update-not-available', (info) => {
+    setUpdateStatus({
+      status: 'not-available',
+      version: String((info && info.version) || pkg.version),
+      percent: 0,
+      error: ''
+    });
+    logUpdate(`обновлений нет (последняя ${(info && info.version) || pkg.version})`);
   });
-  requestDownload(url, destPath);
+
+  autoUpdater.on('download-progress', (progress) => {
+    const percent = Math.max(0, Math.min(100, Math.round(Number(progress && progress.percent) || 0)));
+    setUpdateStatus({ status: 'downloading', percent, error: '' });
+  });
+
+  autoUpdater.on('error', (error) => {
+    const message = error && error.message ? error.message : String(error);
+    setUpdateStatus({ status: 'error', error: message });
+    logUpdate(`ошибка автообновления: ${message}`);
+  });
+
+  // Скачали — молча закрываемся, а NSIS-установщик доставит новую версию и запустит приложение
+  autoUpdater.on('update-downloaded', (info) => {
+    setUpdateStatus({
+      status: 'downloaded',
+      percent: 100,
+      version: String((info && info.version) || ''),
+      error: ''
+    });
+    logUpdate(`обновление ${(info && info.version) || ''} скачано — перезапуск для установки`);
+    setImmediate(() => {
+      try {
+        // isSilent = false, isForceRunAfter = true
+        autoUpdater.quitAndInstall(false, true);
+      } catch (error) {
+        logUpdate(`quitAndInstall: ${error.message}`);
+      }
+    });
+  });
+
+  logUpdate(`автообновление инициализировано (текущая версия ${pkg.version})`);
 }
 
-async function handleWinUpdateRequest(req, res) {
-  let body;
+function normalizeReleaseNotes(notes) {
+  if (!notes) return '';
+  if (typeof notes === 'string') return notes.slice(0, 4000);
+  if (Array.isArray(notes)) {
+    return notes
+      .map((item) => String((item && (item.note || item.version)) || '').trim())
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 4000);
+  }
+  return String(notes).slice(0, 4000);
+}
+
+// Проверка обновлений: промис закрывается по событиям electron-updater
+function checkForUpdates() {
+  if (!autoUpdater) return Promise.reject(new Error('electron-updater недоступен'));
+  if (updateCheckInFlight) return updateCheckInFlight;
+
+  updateCheckInFlight = new Promise((resolve, reject) => {
+    let settled = false;
+    let timer = null;
+
+    const finish = (done, payload) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      autoUpdater.removeListener('update-available', onAvailable);
+      autoUpdater.removeListener('update-not-available', onNotAvailable);
+      autoUpdater.removeListener('error', onError);
+      updateCheckInFlight = null;
+      done(payload);
+    };
+
+    const onAvailable = (info) => finish(resolve, {
+      updateAvailable: true,
+      version: String((info && info.version) || ''),
+      releaseNotes: normalizeReleaseNotes(info && info.releaseNotes)
+    });
+    const onNotAvailable = (info) => finish(resolve, {
+      updateAvailable: false,
+      version: String((info && info.version) || pkg.version),
+      releaseNotes: ''
+    });
+    const onError = (error) => finish(reject, error instanceof Error ? error : new Error(String(error)));
+
+    timer = setTimeout(() => finish(reject, new Error('таймаут проверки обновлений')), UPDATE_CHECK_TIMEOUT);
+    autoUpdater.on('update-available', onAvailable);
+    autoUpdater.on('update-not-available', onNotAvailable);
+    autoUpdater.on('error', onError);
+
+    setUpdateStatus({ status: 'checking', percent: 0, error: '' });
+    Promise.resolve()
+      .then(() => autoUpdater.checkForUpdates())
+      .catch(onError);
+  });
+
+  return updateCheckInFlight;
+}
+
+async function handleWinCheckRequest(res) {
   try {
-    body = await readJsonBody(req);
+    const result = await checkForUpdates();
+    sendJson(res, 200, {
+      ok: true,
+      updateAvailable: !!result.updateAvailable,
+      version: result.version,
+      releaseNotes: result.releaseNotes,
+      currentVersion: pkg.version
+    });
   } catch (error) {
-    sendJson(res, 400, { ok: false, error: error.message });
+    const message = error && error.message ? error.message : String(error);
+    setUpdateStatus({ status: 'error', error: message });
+    logUpdate(`/api/win-check: ${message}`);
+    sendJson(res, 200, {
+      ok: false,
+      updateAvailable: false,
+      version: pkg.version,
+      releaseNotes: '',
+      currentVersion: pkg.version,
+      error: message
+    });
+  }
+}
+
+function handleWinDownloadRequest(res) {
+  if (!autoUpdater) {
+    sendJson(res, 503, { ok: false, error: 'electron-updater недоступен' });
     return;
   }
 
-  const targetUrl = typeof body.url === 'string' ? body.url.trim() : '';
-  let parsedUrl = null;
-  try {
-    parsedUrl = new URL(targetUrl);
-  } catch (error) {
-    parsedUrl = null;
-  }
-
-  if (!parsedUrl || !/^https?:$/.test(parsedUrl.protocol) || !/\.exe$/i.test(parsedUrl.pathname)) {
-    sendJson(res, 400, { ok: false, error: 'Ожидается прямая ссылка на файл .exe' });
+  if (updateStatus.status === 'downloading') {
+    sendJson(res, 202, { ok: true, status: updateStatus.status, percent: updateStatus.percent });
     return;
   }
 
-  if (updateState.status === 'downloading') {
-    sendJson(res, 409, { ok: false, error: 'Загрузка обновления уже идёт', status: updateState });
-    return;
-  }
+  setUpdateStatus({ status: 'downloading', percent: 0, error: '' });
+  sendJson(res, 202, { ok: true, status: 'downloading', percent: 0 });
+  logUpdate('запуск загрузки обновления (downloadUpdate)');
 
-  const rawName = path.basename(parsedUrl.pathname).replace(/[^\w.\-]+/g, '_') || 'Waterbal.exe';
-  const destPath = path.join(os.tmpdir(), `Waterbal-update-${Date.now()}-${rawName}`);
-
-  sendJson(res, 202, { ok: true, status: updateState, file: destPath });
-  startDownload(targetUrl, destPath);
+  Promise.resolve()
+    .then(() => autoUpdater.downloadUpdate())
+    .catch((error) => {
+      const message = error && error.message ? error.message : String(error);
+      setUpdateStatus({ status: 'error', error: message });
+      logUpdate(`downloadUpdate: ${message}`);
+    });
 }
 
 /* ============================ Системные уведомления ============================ */
@@ -466,14 +520,19 @@ function handleRequest(req, res) {
 
   const pathname = parsedUrl.pathname;
 
-  if (pathname === '/api/win-update') {
+  if (pathname === '/api/win-check') {
+    handleWinCheckRequest(res).catch((error) => {
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message });
+    });
+    return;
+  }
+
+  if (pathname === '/api/win-download') {
     if (req.method !== 'POST') {
       sendJson(res, 405, { ok: false, error: 'Только POST' });
       return;
     }
-    handleWinUpdateRequest(req, res).catch((error) => {
-      if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message });
-    });
+    handleWinDownloadRequest(res);
     return;
   }
 
@@ -489,7 +548,14 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/win-update-status') {
-    sendJson(res, 200, updateState);
+    sendJson(res, 200, {
+      status: updateStatus.status,
+      percent: updateStatus.percent,
+      error: updateStatus.error,
+      version: updateStatus.version,
+      releaseNotes: updateStatus.releaseNotes,
+      currentVersion: pkg.version
+    });
     return;
   }
 
@@ -514,6 +580,8 @@ function handleRequest(req, res) {
   serveStatic(req, res, pathname);
 }
 
+let httpServer = null;
+
 function startServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer(handleRequest);
@@ -527,6 +595,7 @@ function startServer() {
       const fallback = http.createServer(handleRequest);
       fallback.on('error', reject);
       fallback.listen(0, HOST, () => {
+        httpServer = fallback;
         serverPort = fallback.address().port;
         console.warn(`Порт ${PORT} занят, используется ${serverPort}`);
         resolve(serverPort);
@@ -534,10 +603,21 @@ function startServer() {
     });
 
     server.listen(PORT, HOST, () => {
+      httpServer = server;
       serverPort = PORT;
       resolve(serverPort);
     });
   });
+}
+
+function stopServer() {
+  if (!httpServer) return;
+  try {
+    httpServer.close();
+  } catch (error) {
+    // сервер уже закрыт
+  }
+  httpServer = null;
 }
 
 /* ============================ Окно приложения ============================ */
@@ -641,6 +721,9 @@ if (!gotSingleInstanceLock) {
     app.setAppUserModelId(APP_USER_MODEL_ID);
     Menu.setApplicationMenu(null);
 
+    trimUpdateLog();
+    setupAutoUpdater();
+
     try {
       await startServer();
     } catch (error) {
@@ -662,9 +745,11 @@ if (!gotSingleInstanceLock) {
       saveStateTimer = null;
     }
     saveWindowState();
+    stopServer();
   });
 
   app.on('window-all-closed', () => {
+    stopServer();
     app.quit();
   });
 }

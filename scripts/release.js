@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Единый скрипт выпуска релиза: версия → сборка APK и EXE → git → GitHub Releases.
+ * Единый скрипт выпуска релиза: версия → сборка APK и установщика → git → GitHub Releases.
  *
  * Шаги:
  *   1) проверка `gh auth status`;
@@ -10,11 +10,12 @@
  *   3) APP_VERSION / APP_BUILD_DATE и строка версии в Настройках в index.html;
  *   4) versionCode (+1) и versionName в android/app/build.gradle;
  *   5) npm run build:apk                        → dist/Waterbal.apk;
- *   6) npx electron-builder --win --config.directories.output=<tmp>
- *      (сборка во временную папку: запущенное приложение не блокирует dist/)
- *      → копия в dist/Waterbal.exe;
+ *   6) npx electron-builder --win --publish never
+ *      (во временную папку: запущенное приложение не блокирует dist/)
+ *      → dist/Waterbal-Setup.exe + dist/latest.yml (их читает electron-updater);
  *   7) git add -A, git commit -m "Release vX.Y.Z", git push;
- *   8) gh release create vX.Y.Z с .exe и .apk.
+ *   8) gh release create vX.Y.Z с тремя ассетами:
+ *      Waterbal-Setup.exe, latest.yml (автообновление Windows) и Waterbal.apk.
  *
  * Запуск:
  *   npm run release -- "Улучшен интерфейс"
@@ -31,9 +32,11 @@ const PKG_FILE = path.join(ROOT, 'package.json');
 const INDEX_FILE = path.join(ROOT, 'index.html');
 const GRADLE_FILE = path.join(ROOT, 'android', 'app', 'build.gradle');
 const DIST_DIR = path.join(ROOT, 'dist');
-const EXE_NAME = 'Waterbal.exe';
+const EXE_NAME = 'Waterbal-Setup.exe';
+const YML_NAME = 'latest.yml';
 const APK_NAME = 'Waterbal.apk';
 const EXE_PATH = path.join(DIST_DIR, EXE_NAME);
+const YML_PATH = path.join(DIST_DIR, YML_NAME);
 const APK_PATH = path.join(DIST_DIR, APK_NAME);
 const GITHUB_REPO = 'ak3301389/waterbal';
 const DEFAULT_NOTES = 'Обновление приложения';
@@ -164,23 +167,31 @@ function buildApk() {
 
 function buildExe() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vodniy-balans-build-'));
-  log(`сборка Windows EXE во временную папку ${tmpDir}`);
+  log(`сборка установщика Windows во временную папку ${tmpDir}`);
   try {
-    run(npxCmd, ['electron-builder', '--win', `--config.directories.output=${tmpDir}`]);
+    // --publish never: latest.yml не должен улетать в GitHub до коммита и тега
+    run(npxCmd, ['electron-builder', '--win', '--publish', 'never',
+      `--config.directories.output=${tmpDir}`]);
 
     const builtExe = path.join(tmpDir, EXE_NAME);
-    if (!fs.existsSync(builtExe)) fail(`EXE не найден после сборки: ${builtExe}`);
+    const builtYml = path.join(tmpDir, YML_NAME);
+    if (!fs.existsSync(builtExe)) fail(`установщик не найден после сборки: ${builtExe}`);
+    if (!fs.existsSync(builtYml)) {
+      fail(`latest.yml не найден после сборки: ${builtYml} (проверьте build.publish в package.json)`);
+    }
 
     fs.mkdirSync(DIST_DIR, { recursive: true });
     try {
       fs.copyFileSync(builtExe, EXE_PATH);
+      fs.copyFileSync(builtYml, YML_PATH);
     } catch (e) {
       if (e && (e.code === 'EBUSY' || e.code === 'EPERM')) {
         fail(`файл ${EXE_PATH} занят. Закройте запущенное приложение и повторите.`);
       }
       throw e;
     }
-    log(`EXE готов: ${EXE_PATH} (${sizeMb(EXE_PATH)} МБ)`);
+    log(`установщик готов: ${EXE_PATH} (${sizeMb(EXE_PATH)} МБ)`);
+    log(`манифест автообновления готов: ${YML_PATH}`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -201,14 +212,16 @@ function commitAndPush(version) {
 function publishRelease(version, releaseNotes) {
   const tag = `v${version}`;
   const title = `Водный баланс v${version}`;
+  // Три ассета: установщик, манифест автообновления Windows и APK для Android
+  const assets = [EXE_PATH, YML_PATH, APK_PATH];
   const existing = spawnSync('gh', ['release', 'view', tag, '--repo', GITHUB_REPO], { cwd: ROOT, stdio: 'ignore' });
 
   if (existing.status === 0) {
     log(`релиз ${tag} уже существует — обновляем файлы и описание`);
-    run('gh', ['release', 'upload', tag, EXE_PATH, APK_PATH, '--clobber', '--repo', GITHUB_REPO]);
+    run('gh', ['release', 'upload', tag, ...assets, '--clobber', '--repo', GITHUB_REPO]);
     run('gh', ['release', 'edit', tag, '--title', title, '--notes', releaseNotes, '--repo', GITHUB_REPO]);
   } else {
-    run('gh', ['release', 'create', tag, EXE_PATH, APK_PATH,
+    run('gh', ['release', 'create', tag, ...assets,
       '--title', title,
       '--notes', releaseNotes,
       '--repo', GITHUB_REPO]);

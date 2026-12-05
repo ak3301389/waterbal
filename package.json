@@ -1,6 +1,6 @@
 {
   "name": "vodniy-balans",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "buildDate": "05.12.2026",
   "description": "Личный трекер водного баланса и напоминания пить воду",
   "author": "ak3301389",
@@ -9,7 +9,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win",
+    "build:win": "electron-builder --win --publish never",
     "make:icon": "node scripts/make-icon.js",
     "sync:www": "node scripts/sync-www.js",
     "android:copy": "npx cap copy android",
@@ -29,7 +29,17 @@
       "icon-*.png",
       "icon.ico",
       "sound.mp3",
-      "manifest.json"
+      "manifest.json",
+      "!node_modules/@capacitor/**",
+      "!android/**",
+      "!www/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ak3301389",
+        "repo": "waterbal"
+      }
     ],
     "win": {
       "target": [
@@ -47,7 +57,8 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "Waterbal.exe"
+      "artifactName": "Waterbal-Setup.exe",
+      "include": "build/installer.nsh"
     }
   },
   "devDependencies": {
@@ -58,6 +69,7 @@
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
-    "@capacitor/core": "^7.6.11"
+    "@capacitor/core": "^7.6.11",
+    "electron-updater": "^6.8.11"
   }
 }

@@ -1913,7 +1913,7 @@
         <button class="btn btn-reset" id="testNotify" style="width: 100%; margin-top: 10px;">🔔 Проверить
           уведомление</button>
         <div class="app-version">
-          <div class="app-version-line" id="appVersionLine">Версия v1.0.3 (05.12.2026)</div>
+          <div class="app-version-line" id="appVersionLine">Версия v1.0.4 (05.12.2026)</div>
           <button type="button" class="app-update-btn" id="checkUpdatesBtn">🔄 Проверить обновления</button>
           <div class="app-version-status" id="appVersionStatus"></div>
         </div>
@@ -2112,7 +2112,7 @@
     } from './vendor/firebase-firestore.js';
 
     // ===== Версия приложения и подготовка к обновлениям =====
-    const APP_VERSION = '1.0.3';
+    const APP_VERSION = '1.0.4';
     const APP_BUILD_DATE = '05.12.2026';
     const GITHUB_REPO = 'ak3301389/waterbal';
     const CACHED_STATE_KEY = 'waterbal_cached_state';
@@ -3983,6 +3983,46 @@
       });
     });
 
+    // ===== Защита от «сквозного» клика при возврате в приложение =====
+    // После системного диалога установки APK / переключения из другого окна первый тап
+    // нередко «проваливается» в кнопку, оказавшуюся под пальцем (например, «Обновить сейчас»,
+    // из-за чего загрузка обновления стартовала повторно). Гасим все тапы сразу после возврата.
+    const RESUME_GUARD_MS = 500;
+    let resumeGuardUntil = 0;
+    let appHiddenAt = 0;
+
+    function armResumeGuard() {
+      resumeGuardUntil = Date.now() + RESUME_GUARD_MS;
+    }
+
+    // capture-фаза: событие доходит до кнопки только если защита уже истекла
+    function swallowResumeTap(event) {
+      if (Date.now() >= resumeGuardUntil) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+    }
+
+    ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click'].forEach((type) => {
+      document.addEventListener(type, swallowResumeTap, true);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        appHiddenAt = Date.now();
+        return;
+      }
+      // Вернулись в приложение после заметной паузы — глушим «эхо» тапа
+      if (appHiddenAt && Date.now() - appHiddenAt > 300) armResumeGuard();
+      appHiddenAt = 0;
+    }, true);
+
+    window.addEventListener('focus', () => {
+      if (appHiddenAt && Date.now() - appHiddenAt > 300) armResumeGuard();
+    }, true);
+
+    window.addEventListener('pageshow', () => armResumeGuard(), true);
+
     // Догон пропущенных напоминаний и проверка смены суток при возврате в приложение
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') {
@@ -4393,13 +4433,6 @@
       if (status) status.textContent = text || '';
     }
 
-    function pickInstallerAsset(release) {
-      const assets = Array.isArray(release && release.assets) ? release.assets : [];
-      return assets.find((asset) => /\.exe$/i.test(asset.name || '') && /waterbal/i.test(asset.name || ''))
-        || assets.find((asset) => /\.exe$/i.test(asset.name || ''))
-        || null;
-    }
-
     function pickApkAsset(release) {
       const assets = Array.isArray(release && release.assets) ? release.assets : [];
       return assets.find((asset) => /\.apk$/i.test(asset.name || '')) || null;
@@ -4511,29 +4544,35 @@
       showBanner('Ошибка обновления: ' + text, 'error');
     };
 
+    // Опрос состояния electron-updater через локальный сервер (проценты и финальный статус)
     function trackWinUpdateProgress(els) {
+      let attempts = 0;
       const timer = setInterval(async () => {
+        attempts += 1;
         try {
           const response = await fetch('/api/win-update-status', { cache: 'no-store' });
           const state = await response.json();
-          const percent = Number(state.percent) || 0;
-          els.fill.style.width = Math.min(100, percent) + '%';
+          const percent = Math.max(0, Math.min(100, Math.round(Number(state.percent) || 0)));
+
+          els.progress.style.display = 'block';
+          els.fill.style.width = percent + '%';
 
           if (state.status === 'downloading') {
-            const sizeInfo = state.total
-              ? ` (${(state.received / 1048576).toFixed(1)} / ${(state.total / 1048576).toFixed(1)} МБ)`
-              : '';
-            els.progressText.textContent = `Скачиваем: ${percent}%${sizeInfo}`;
+            els.progressText.textContent = `Скачиваем: ${percent}%`;
+            els.nowBtn.disabled = true;
             els.nowBtn.textContent = 'Загрузка…';
+            setUpdateStatus(`Скачиваем обновление: ${percent}%`);
             return;
           }
 
-          if (state.status === 'done') {
+          if (state.status === 'downloaded') {
+            // Дальше приложение само закроется и установит новую версию
             clearInterval(timer);
             els.fill.style.width = '100%';
-            els.progressText.textContent = 'Готово — запускаем установщик…';
+            els.progressText.textContent = 'Готово — устанавливаем и перезапускаем…';
+            els.nowBtn.disabled = true;
             els.nowBtn.textContent = 'Устанавливаем…';
-            setUpdateStatus('Установщик запущен. Приложение закроется и обновится.');
+            setUpdateStatus('Обновление скачано. Приложение перезапустится автоматически.');
             return;
           }
 
@@ -4542,7 +4581,18 @@
             els.progress.style.display = 'none';
             els.nowBtn.disabled = false;
             els.nowBtn.textContent = 'Повторить';
-            showBanner('Ошибка обновления: ' + (state.error || 'неизвестная'), 'error');
+            const message = state.error || 'неизвестная ошибка';
+            setUpdateStatus('Не удалось скачать обновление: ' + message);
+            showBanner('Ошибка обновления: ' + message, 'error');
+            return;
+          }
+
+          // available / checking / not-available: ждём прогресса, но не бесконечно (~7 минут)
+          if (attempts > 600) {
+            clearInterval(timer);
+            els.nowBtn.disabled = false;
+            els.nowBtn.textContent = 'Повторить';
+            showBanner('Загрузка обновления не отвечает. Попробуйте позже.', 'error');
           }
         } catch (e) {
           clearInterval(timer);
@@ -4551,35 +4601,43 @@
           showBanner('Не удалось получить статус загрузки.', 'error');
         }
       }, 700);
-
-      // Страховка: не опрашиваем сервер дольше 10 минут
-      setTimeout(() => clearInterval(timer), 10 * 60 * 1000);
     }
 
     async function startUpdate(release, els) {
-      const installerAsset = pickInstallerAsset(release);
-
-      // Windows / Electron: качаем .exe через локальный сервер и запускаем установщик
+      // Windows / Electron: electron-updater скачивает Waterbal-Setup.exe по latest.yml
+      // и молча переустанавливает приложение — браузер и ручной запуск .exe не нужны
       if (IS_ELECTRON) {
-        if (!installerAsset) {
-          showBanner('В релизе нет .exe — открываю страницу загрузки.', 'info');
-          window.open(RELEASES_PAGE, '_blank');
-          return;
-        }
-
         els.nowBtn.disabled = true;
-        els.nowBtn.textContent = 'Загрузка…';
+        els.nowBtn.textContent = 'Подготовка…';
         els.progress.style.display = 'block';
         els.fill.style.width = '0%';
-        els.progressText.textContent = 'Скачиваем: 0%';
-        setUpdateStatus('Скачиваем обновление…');
+        els.progressText.textContent = 'Проверяем обновление…';
+        setUpdateStatus('Проверяем обновление…');
 
         try {
-          const response = await fetch('/api/win-update', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: installerAsset.browser_download_url })
-          });
+          // 1) Свежая проверка: main-процесс сравнивает текущую версию с latest.yml
+          const checkResponse = await fetch('/api/win-check', { cache: 'no-store' });
+          const checkData = await checkResponse.json().catch(() => ({}));
+          if (!checkResponse.ok || checkData.ok === false) {
+            throw new Error(checkData.error || `HTTP ${checkResponse.status}`);
+          }
+
+          if (!checkData.updateAvailable) {
+            els.progress.style.display = 'none';
+            els.nowBtn.disabled = false;
+            els.nowBtn.textContent = 'Обновить сейчас';
+            setUpdateStatus(`У вас установлена последняя версия v${APP_VERSION}.`);
+            showBanner(`У вас установлена последняя версия v${APP_VERSION}`, 'info');
+            hideUpdateModal();
+            return;
+          }
+
+          // 2) downloadUpdate() в main-процессе, прогресс — через /api/win-update-status
+          els.nowBtn.textContent = 'Загрузка…';
+          els.progressText.textContent = 'Скачиваем: 0%';
+          setUpdateStatus('Скачиваем обновление…');
+
+          const response = await fetch('/api/win-download', { method: 'POST' });
           const data = await response.json().catch(() => ({}));
           if (!response.ok || data.ok === false) {
             throw new Error(data.error || `HTTP ${response.status}`);
@@ -4591,6 +4649,10 @@
           els.progress.style.display = 'none';
           setUpdateStatus('Не удалось скачать обновление.');
           showBanner('Не удалось скачать обновление: ' + (e.message || e), 'error');
+          // Автообновление недоступно (сборка без electron-updater) — ведём на страницу релизов
+          if (/недоступен|electron-updater/i.test(String(e.message || e))) {
+            window.open(RELEASES_PAGE, '_blank');
+          }
         }
         return;
       }
@@ -4668,6 +4730,31 @@
     window.checkAppUpdates = async function (silent = false) {
       try {
         setUpdateStatus('Проверяем обновления…');
+
+        // Electron: сначала спрашиваем main-процесс (electron-updater + latest.yml).
+        // Так версия сверяется по факту наличия установщика, а не по тегу релиза.
+        if (IS_ELECTRON) {
+          try {
+            const response = await fetch('/api/win-check', { cache: 'no-store' });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok === false) {
+              throw new Error(data.error || `HTTP ${response.status}`);
+            }
+
+            const localVersion = String(data.version || '').replace(/^v/i, '').trim();
+            if (data.updateAvailable && localVersion) {
+              setUpdateStatus(`Доступна новая версия v${localVersion} (у вас v${APP_VERSION}).`);
+              showUpdateModal({ body: data.releaseNotes || '' }, localVersion);
+              return true;
+            }
+
+            setUpdateStatus(`У вас установлена последняя версия v${APP_VERSION}.`);
+            if (!silent) showBanner(`У вас установлена последняя версия v${APP_VERSION}`, 'info');
+            return false;
+          } catch (localError) {
+            console.warn('Локальная проверка недоступна, идём через GitHub API:', localError);
+          }
+        }
 
         // 1) /releases/latest с уникальным параметром t — гарантированно мимо кэша
         let release = null;

@@ -265,8 +265,11 @@ public class MainActivity extends BridgeActivity {
 
             ensureNotificationChannel();
 
-            // Клик по уведомлению открывает приложение (MainActivity, launchMode=singleTask)
-            Intent openIntent = new Intent(this, MainActivity.class);
+            // Клик по уведомлению открывает приложение как из лаунчера:
+            // без лишних extras и без новых копий Activity (защита от «сквозного» клика)
+            Intent openIntent = new Intent(Intent.ACTION_MAIN);
+            openIntent.setClassName(this, MainActivity.class.getName());
+            openIntent.addCategory(Intent.CATEGORY_LAUNCHER);
             openIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int intentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
