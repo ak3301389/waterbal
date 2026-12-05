@@ -8,19 +8,13 @@
 
 const { app, BrowserWindow, Menu, Notification, shell, screen } = require('electron');
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { spawn } = require('child_process');
 
 const pkg = require('./package.json');
-
-// Штатный автообновлятор electron-builder: GitHub Releases + latest.yml.
-// Требуется именно dependencies (electron-builder кладёт в asar только prod-зависимости).
-let autoUpdater = null;
-try {
-  ({ autoUpdater } = require('electron-updater'));
-} catch (error) {
-  console.warn('electron-updater недоступен:', error.message);
-}
 
 const HOST = '127.0.0.1';
 const PORT = 45822;
@@ -197,21 +191,33 @@ function serveStatic(req, res, pathname) {
   });
 }
 
-/* ============================ Автообновление (electron-updater) ============================ */
+/* ============================ Автообновление (GitHub API + NSIS) ============================ */
 
-const UPDATE_FEED = { provider: 'github', owner: 'ak3301389', repo: 'waterbal' };
+// Проверка версии и скачивание установщика идут напрямую через GitHub API —
+// без electron-updater (он «молчит» на latest.yml и часто не видит свежие релизы).
+const UPDATE_REPO = 'ak3301389/waterbal';
+const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
+const RELEASES_LIST_API = `https://api.github.com/repos/${UPDATE_REPO}/releases`;
+const UPDATE_HEADERS = {
+  'User-Agent': 'Waterbal-Updater',
+  Accept: 'application/vnd.github+json'
+};
+const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
+const HTTP_TIMEOUT = 30 * 1000;
+const SETUP_FILE_NAME = 'Waterbal-Setup.exe';
 const UPDATE_LOG_FILE = path.join(app.getPath('userData'), 'update.log');
 const UPDATE_LOG_LIMIT = 512 * 1024;
-const UPDATE_CHECK_TIMEOUT = 45 * 1000;
 
 let updateStatus = {
   status: 'idle', // idle | checking | available | not-available | downloading | downloaded | error
   percent: 0,
   error: '',
   version: '',
-  releaseNotes: ''
+  releaseNotes: '',
+  downloadUrl: ''
 };
-let updateCheckInFlight = null;
+let pendingDownloadUrl = '';
+let activeDownload = null;
 
 // Подробный лог автообновления: %APPDATA%\<AppName>\update.log
 function logUpdate(message) {
@@ -270,85 +276,167 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
   });
 }
 
-// Настройка electron-updater: проверка и скачивание — только по запросу из UI
-function setupAutoUpdater() {
-  if (!autoUpdater) {
-    logUpdate('electron-updater не загружен — автообновление недоступно');
-    return;
-  }
+/* ------------------------- HTTP-хелперы (только HTTPS) ------------------------- */
 
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.logger = {
-    info: (message) => logUpdate(`info: ${message}`),
-    warn: (message) => logUpdate(`warn: ${message}`),
-    error: (message) => logUpdate(`error: ${message}`),
-    debug: (message) => logUpdate(`debug: ${message}`)
-  };
+// GET с ручной обработкой редиректов GitHub (301/302/303/307/308 → objects.githubusercontent.com)
+function httpsGet(url, options = {}, redirectsLeft = 6) {
+  return new Promise((resolve, reject) => {
+    let target;
+    try {
+      target = new URL(url);
+    } catch (error) {
+      reject(new Error(`Некорректный URL: ${url}`));
+      return;
+    }
+    if (target.protocol !== 'https:') {
+      reject(new Error(`Разрешён только HTTPS: ${url}`));
+      return;
+    }
 
-  try {
-    autoUpdater.setFeedURL(UPDATE_FEED);
-    logUpdate(`feed: ${UPDATE_FEED.provider} ${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`);
-  } catch (error) {
-    logUpdate(`setFeedURL: ${error.message}`);
-  }
-
-  autoUpdater.on('checking-for-update', () => {
-    setUpdateStatus({ status: 'checking', percent: 0, error: '' });
-    logUpdate('проверка обновлений…');
-  });
-
-  autoUpdater.on('update-available', (info) => {
-    setUpdateStatus({
-      status: 'available',
-      version: String((info && info.version) || ''),
-      releaseNotes: normalizeReleaseNotes(info && info.releaseNotes),
-      error: ''
-    });
-    logUpdate(`доступна версия ${(info && info.version) || '?'}`);
-  });
-
-  autoUpdater.on('update-not-available', (info) => {
-    setUpdateStatus({
-      status: 'not-available',
-      version: String((info && info.version) || pkg.version),
-      percent: 0,
-      error: ''
-    });
-    logUpdate(`обновлений нет (последняя ${(info && info.version) || pkg.version})`);
-  });
-
-  autoUpdater.on('download-progress', (progress) => {
-    const percent = Math.max(0, Math.min(100, Math.round(Number(progress && progress.percent) || 0)));
-    setUpdateStatus({ status: 'downloading', percent, error: '' });
-  });
-
-  autoUpdater.on('error', (error) => {
-    const message = error && error.message ? error.message : String(error);
-    setUpdateStatus({ status: 'error', error: message });
-    logUpdate(`ошибка автообновления: ${message}`);
-  });
-
-  // Скачали — молча закрываемся, а NSIS-установщик доставит новую версию и запустит приложение
-  autoUpdater.on('update-downloaded', (info) => {
-    setUpdateStatus({
-      status: 'downloaded',
-      percent: 100,
-      version: String((info && info.version) || ''),
-      error: ''
-    });
-    logUpdate(`обновление ${(info && info.version) || ''} скачано — перезапуск для установки`);
-    setImmediate(() => {
-      try {
-        // isSilent = false, isForceRunAfter = true
-        autoUpdater.quitAndInstall(false, true);
-      } catch (error) {
-        logUpdate(`quitAndInstall: ${error.message}`);
+    const request = https.get(url, { headers: options.headers || {} }, (response) => {
+      const status = response.statusCode || 0;
+      if (REDIRECT_CODES.has(status)) {
+        const location = response.headers.location;
+        response.resume();
+        if (!location) {
+          reject(new Error(`Редирект HTTP ${status} без заголовка Location`));
+          return;
+        }
+        if (redirectsLeft <= 0) {
+          reject(new Error('слишком много редиректов'));
+          return;
+        }
+        const nextUrl = new URL(location, url).toString();
+        logUpdate(`редирект ${status} → ${nextUrl}`);
+        httpsGet(nextUrl, options, redirectsLeft - 1).then(resolve, reject);
+        return;
       }
+      resolve(response);
+    });
+
+    request.on('error', (error) => reject(error));
+    // setTimeout у http(s)-запроса — это таймаут БЕЗДЕЙСТВИЯ сокета
+    request.setTimeout(options.timeout || HTTP_TIMEOUT, () => {
+      request.destroy(new Error(`таймаут запроса ${url}`));
     });
   });
+}
 
-  logUpdate(`автообновление инициализировано (текущая версия ${pkg.version})`);
+// JSON-ответ GitHub API: { status, json }
+function httpsGetJson(url) {
+  return httpsGet(url, { headers: UPDATE_HEADERS }).then((response) => new Promise((resolve, reject) => {
+    const chunks = [];
+    response.on('data', (chunk) => chunks.push(chunk));
+    response.on('error', reject);
+    response.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      let json = null;
+      try {
+        json = raw ? JSON.parse(raw) : null;
+      } catch (error) {
+        json = null;
+      }
+      resolve({ status: response.statusCode || 0, json, raw });
+    });
+  }));
+}
+
+/* ------------------------- Версии и ассеты релиза ------------------------- */
+
+function versionParts(value) {
+  return String(value || '')
+    .replace(/^v/i, '')
+    .trim()
+    .split(/[.\-+]/)
+    .map((part) => parseInt(part, 10) || 0);
+}
+
+// Числовое сравнение semver: 1.0.7 > 1.0.6 → 1
+function compareVersions(a, b) {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i += 1) {
+    const l = left[i] || 0;
+    const r = right[i] || 0;
+    if (l > r) return 1;
+    if (l < r) return -1;
+  }
+  return 0;
+}
+
+// В релизе ищем именно Waterbal-Setup.exe, иначе — любой .exe
+function pickSetupAsset(release) {
+  const assets = Array.isArray(release && release.assets) ? release.assets : [];
+  const exact = assets.find((asset) => /^Waterbal-Setup\.exe$/i.test(String((asset && asset.name) || '')));
+  if (exact) return exact;
+  return assets.find((asset) => /\.exe$/i.test(String((asset && asset.name) || ''))) || null;
+}
+/* ------------------------- Получение релиза с GitHub ------------------------- */
+
+// /releases/latest, при неудаче — список последних релизов (первый не-draft, не-prerelease)
+async function fetchLatestRelease() {
+  const latestUrl = `${LATEST_RELEASE_API}?t=${Date.now()}`;
+  logUpdate(`GET ${latestUrl}`);
+  let response = null;
+  try {
+    response = await httpsGetJson(latestUrl);
+  } catch (error) {
+    logUpdate(`GET /releases/latest — ошибка сети: ${error.message}`);
+  }
+
+  if (response && response.status === 200 && response.json && response.json.tag_name) {
+    logUpdate(`/releases/latest: tag ${response.json.tag_name}`);
+    return response.json;
+  }
+
+  logUpdate(`/releases/latest недоступен (HTTP ${response ? response.status : '—'}) — резервный список релизов`);
+  const listUrl = `${RELEASES_LIST_API}?per_page=5&t=${Date.now()}`;
+  logUpdate(`GET ${listUrl}`);
+  const listResponse = await httpsGetJson(listUrl);
+  if (listResponse.status !== 200) {
+    throw new Error(`GitHub API ${listResponse.status}`);
+  }
+  const list = Array.isArray(listResponse.json) ? listResponse.json : [];
+  const release = list.find((item) => item && !item.draft && !item.prerelease) || null;
+  if (!release) throw new Error('В списке релизов не найден подходящий релиз');
+  logUpdate(`резервный список: tag ${release.tag_name}`);
+  return release;
+}
+
+// Сравнение tag_name с текущей версией + поиск установщика в assets
+async function checkUpdateViaGitHub() {
+  setUpdateStatus({ status: 'checking', percent: 0, error: '' });
+  logUpdate(`проверка обновлений: текущая версия ${pkg.version}`);
+
+  const release = await fetchLatestRelease();
+  const tagName = String((release && release.tag_name) || '');
+  const version = tagName.replace(/^v/i, '').trim();
+  if (!version) throw new Error('В релизе отсутствует tag_name');
+
+  const asset = pickSetupAsset(release);
+  const downloadUrl = asset ? String(asset.browser_download_url || '') : '';
+  const releaseNotes = normalizeReleaseNotes(release.body);
+  const newer = compareVersions(version, pkg.version) > 0;
+
+  logUpdate(`релиз ${version} vs текущая ${pkg.version} → ${newer ? 'есть обновление' : 'обновлений нет'}`);
+  logUpdate(`установщик: ${asset ? asset.name : 'не найден в assets'}`);
+
+  if (newer && !downloadUrl) {
+    throw new Error(`В релизе v${version} нет файла ${SETUP_FILE_NAME}`);
+  }
+
+  pendingDownloadUrl = downloadUrl;
+  setUpdateStatus({
+    status: newer ? 'available' : 'not-available',
+    version,
+    releaseNotes,
+    downloadUrl,
+    percent: 0,
+    error: ''
+  });
+
+  return { updateAvailable: newer, version, releaseNotes, downloadUrl };
 }
 
 function normalizeReleaseNotes(notes) {
@@ -364,98 +452,168 @@ function normalizeReleaseNotes(notes) {
   return String(notes).slice(0, 4000);
 }
 
-// Проверка обновлений: промис закрывается по событиям electron-updater
-function checkForUpdates() {
-  if (!autoUpdater) return Promise.reject(new Error('electron-updater недоступен'));
-  if (updateCheckInFlight) return updateCheckInFlight;
-
-  updateCheckInFlight = new Promise((resolve, reject) => {
-    let settled = false;
-    let timer = null;
-
-    const finish = (done, payload) => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      autoUpdater.removeListener('update-available', onAvailable);
-      autoUpdater.removeListener('update-not-available', onNotAvailable);
-      autoUpdater.removeListener('error', onError);
-      updateCheckInFlight = null;
-      done(payload);
-    };
-
-    const onAvailable = (info) => finish(resolve, {
-      updateAvailable: true,
-      version: String((info && info.version) || ''),
-      releaseNotes: normalizeReleaseNotes(info && info.releaseNotes)
-    });
-    const onNotAvailable = (info) => finish(resolve, {
-      updateAvailable: false,
-      version: String((info && info.version) || pkg.version),
-      releaseNotes: ''
-    });
-    const onError = (error) => finish(reject, error instanceof Error ? error : new Error(String(error)));
-
-    timer = setTimeout(() => finish(reject, new Error('таймаут проверки обновлений')), UPDATE_CHECK_TIMEOUT);
-    autoUpdater.on('update-available', onAvailable);
-    autoUpdater.on('update-not-available', onNotAvailable);
-    autoUpdater.on('error', onError);
-
-    setUpdateStatus({ status: 'checking', percent: 0, error: '' });
-    Promise.resolve()
-      .then(() => autoUpdater.checkForUpdates())
-      .catch(onError);
+// Скачивание установщика: редиректы GitHub, прогресс в процентах, проверка файла
+async function downloadSetupFile(url, destPath) {
+  logUpdate(`скачивание установщика: ${url}`);
+  const response = await httpsGet(url, {
+    headers: { ...UPDATE_HEADERS, Accept: 'application/octet-stream' },
+    timeout: 60 * 1000
   });
 
-  return updateCheckInFlight;
+  const status = response.statusCode || 0;
+  if (status !== 200) {
+    response.resume();
+    throw new Error(`Скачивание не удалось: HTTP ${status}`);
+  }
+
+  const total = Number(response.headers['content-length']) || 0;
+  logUpdate(`ответ 200, размер: ${total ? `${(total / 1048576).toFixed(1)} МБ` : 'неизвестен'}`);
+
+  await new Promise((resolve, reject) => {
+    const file = fs.createWriteStream(destPath);
+    let received = 0;
+    let lastPercent = -1;
+
+    response.on('data', (chunk) => {
+      received += chunk.length;
+      if (total > 0) {
+        const percent = Math.min(99, Math.floor((received / total) * 100));
+        if (percent !== lastPercent) {
+          lastPercent = percent;
+          setUpdateStatus({ status: 'downloading', percent, error: '' });
+        }
+      }
+    });
+    response.on('error', (error) => {
+      file.destroy();
+      reject(error);
+    });
+    file.on('error', (error) => {
+      response.destroy();
+      reject(error);
+    });
+    file.on('finish', () => resolve());
+    response.pipe(file);
+  });
+
+  const size = fs.statSync(destPath).size;
+  if (!size) throw new Error('Скачанный файл пуст');
+
+  // Установщик NSIS всегда начинается с сигнатуры «MZ»
+  const header = Buffer.alloc(2);
+  const fd = fs.openSync(destPath, 'r');
+  try {
+    fs.readSync(fd, header, 0, 2, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  if (header.toString('ascii') !== 'MZ') {
+    throw new Error('Скачанный файл не является установщиком Windows (.exe)');
+  }
+
+  logUpdate(`скачано ${(size / 1048576).toFixed(1)} МБ → ${destPath}`);
+  return size;
+}
+
+// Тихая установка: /S + detached, затем app.quit() — installer.nsh сам остановит приложение
+function runInstallerAndQuit(setupPath) {
+  if (!fs.existsSync(setupPath)) {
+    throw new Error(`Установщик не найден: ${setupPath}`);
+  }
+
+  logUpdate(`запуск установщика: "${setupPath}" /S`);
+  const child = spawn(setupPath, ['/S'], { detached: true, stdio: 'ignore' });
+  child.on('error', (error) => {
+    logUpdate(`ошибка запуска установщика: ${error.message}`);
+    setUpdateStatus({ status: 'error', error: error.message });
+  });
+  child.unref();
+  logUpdate(`установщик запущен (pid ${child.pid || '—'}) — закрываем приложение`);
+
+  setTimeout(() => {
+    logUpdate('app.quit(): передаём управление установщику');
+    try {
+      app.quit();
+    } catch (error) {
+      logUpdate(`app.quit: ${error.message}`);
+    }
+  }, 400);
+}
+
+async function performDownloadAndInstall(downloadUrl) {
+  const setupPath = path.join(os.tmpdir(), `Waterbal-Setup-${Date.now()}.exe`);
+  logUpdate('=== скачивание и установка обновления ===');
+  try {
+    await downloadSetupFile(downloadUrl, setupPath);
+  } catch (error) {
+    try {
+      fs.unlinkSync(setupPath);
+    } catch (cleanupError) {
+      // файла могло и не быть
+    }
+    throw error;
+  }
+
+  setUpdateStatus({ status: 'downloaded', percent: 100, error: '' });
+  logUpdate('скачивание завершено — запускаем установщик');
+  runInstallerAndQuit(setupPath);
 }
 
 async function handleWinCheckRequest(res) {
   try {
-    const result = await checkForUpdates();
+    const result = await checkUpdateViaGitHub();
     sendJson(res, 200, {
       ok: true,
       updateAvailable: !!result.updateAvailable,
       version: result.version,
       releaseNotes: result.releaseNotes,
+      downloadUrl: result.downloadUrl,
       currentVersion: pkg.version
     });
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     setUpdateStatus({ status: 'error', error: message });
-    logUpdate(`/api/win-check: ${message}`);
-    sendJson(res, 200, {
-      ok: false,
-      updateAvailable: false,
-      version: pkg.version,
-      releaseNotes: '',
-      currentVersion: pkg.version,
-      error: message
-    });
+    logUpdate(`/api/win-check ошибка: ${message}`);
+    // 502 — UI обязан показать ошибку, а не «установлена последняя версия»
+    sendJson(res, 502, { ok: false, error: message, currentVersion: pkg.version });
   }
 }
 
-function handleWinDownloadRequest(res) {
-  if (!autoUpdater) {
-    sendJson(res, 503, { ok: false, error: 'electron-updater недоступен' });
-    return;
+async function handleWinDownloadRequest(req, res) {
+  let body = {};
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    body = {};
   }
 
-  if (updateStatus.status === 'downloading') {
+  if (activeDownload) {
     sendJson(res, 202, { ok: true, status: updateStatus.status, percent: updateStatus.percent });
     return;
   }
 
-  setUpdateStatus({ status: 'downloading', percent: 0, error: '' });
-  sendJson(res, 202, { ok: true, status: 'downloading', percent: 0 });
-  logUpdate('запуск загрузки обновления (downloadUpdate)');
+  const requestedUrl = typeof body.downloadUrl === 'string' ? body.downloadUrl.trim() : '';
+  const downloadUrl = requestedUrl || pendingDownloadUrl;
+  if (!downloadUrl) {
+    const message = 'Нет ссылки на установщик — выполните проверку обновлений';
+    setUpdateStatus({ status: 'error', error: message });
+    logUpdate(`/api/win-download: ${message}`);
+    sendJson(res, 400, { ok: false, error: message });
+    return;
+  }
 
-  Promise.resolve()
-    .then(() => autoUpdater.downloadUpdate())
+  setUpdateStatus({ status: 'downloading', percent: 0, error: '', downloadUrl });
+  sendJson(res, 202, { ok: true, status: 'downloading', percent: 0, downloadUrl });
+  logUpdate('/api/win-download: старт загрузки установщика');
+
+  activeDownload = performDownloadAndInstall(downloadUrl)
     .catch((error) => {
       const message = error && error.message ? error.message : String(error);
       setUpdateStatus({ status: 'error', error: message });
-      logUpdate(`downloadUpdate: ${message}`);
+      logUpdate(`/api/win-download ошибка: ${message}`);
+    })
+    .then(() => {
+      activeDownload = null;
     });
 }
 
@@ -532,7 +690,9 @@ function handleRequest(req, res) {
       sendJson(res, 405, { ok: false, error: 'Только POST' });
       return;
     }
-    handleWinDownloadRequest(res);
+    handleWinDownloadRequest(req, res).catch((error) => {
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: error.message });
+    });
     return;
   }
 
@@ -554,6 +714,7 @@ function handleRequest(req, res) {
       error: updateStatus.error,
       version: updateStatus.version,
       releaseNotes: updateStatus.releaseNotes,
+      downloadUrl: updateStatus.downloadUrl,
       currentVersion: pkg.version
     });
     return;
@@ -722,7 +883,7 @@ if (!gotSingleInstanceLock) {
     Menu.setApplicationMenu(null);
 
     trimUpdateLog();
-    setupAutoUpdater();
+    logUpdate(`=== старт приложения v${pkg.version}: проверка через GitHub API ===`);
 
     try {
       await startServer();
